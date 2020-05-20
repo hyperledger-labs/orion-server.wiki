@@ -1,9 +1,12 @@
-## Go API for client 
+## Go API for client
+
+Client SDK expose multiple APIs
+
+First and basic API is KV data store API.
+
+At database level, all data access methods ```Get```, ```Put```, ```Delete``` executed as single statement transactions and same method executed as part of ```TxContext```, executed as part of multi statement transaction.
 
 ```go
-
-type KVBasic interface {
-}
 
 // Basic KV Store API
 type DB interface {
@@ -41,19 +44,13 @@ type TxContext interface {
     // data
     Abort() error
 }
+```
+Invocation of ```Get```, ```Put```, ```Delete``` as single statement Tx or between ```Begin()``` and ```Commit()``` calls inside ```TxContex```, result in Transaction envelope created and sent to server. During Tx creation, all RWSets and Statement packed inside transaction envelop payload, client identity added to envelop payload header, payload signed and signature added to envelop.  
 
-// Historical data for value
-type HistoricalValue struct {
-    key string
-    value []byte
-    txTime time.Time
-    blockTime time.Time
-    txId []byte
-    blockNumber uint64
-    clientId string
-    isDelete bool
-}
 
+
+Another, non transaction based API exposed by Client SDK, is Provenance data access API. 
+``` go
 // API to access provenance data
 type Provenance interface {
     // Get value for specific key at specific point of time
