@@ -2,7 +2,7 @@
 
 Client SDK expose multiple APIs
 
-First and basic API is KV data store API.
+First and basic API is **KV data store API**.
 
 At database level, all data access methods ```Get```, ```Put```, ```Delete``` executed as single statement transactions and same method executed as part of ```TxContext```, executed as part of multi statement transaction.
 
@@ -57,7 +57,7 @@ Invocation of ```Get```, ```Put```, ```Delete``` as single statement Tx or betwe
 
 
 
-Another, non transaction based API exposed by Client SDK, is Provenance data access API. 
+Another, non transaction based API exposed by Client SDK, is **Provenance data access API**. 
 ``` go
 // API to access provenance data
 type Provenance interface {
