@@ -44,7 +44,11 @@ type TxContext interface {
     // data
     Abort() error
 }
+```
+Invocation of ```Get```, ```Put```, ```Delete``` as single statement Tx or between ```Begin()``` and ```Commit()``` calls inside ```TxContex```, result in Transaction envelope created and sent to server. During Tx creation, all RWSets and Statement packed inside transaction envelop payload, client identity added to envelop payload header, payload signed and signature added to envelop.  
 
+Connection to Blockchain DB done by using ```Open()``` API, exposed by Client SDK as well
+```go
 // Opens connection to blockchain db instance
 // DBOptions may specify:
 // 1. Required transaction isolation level
@@ -53,8 +57,7 @@ type TxContext interface {
 //    to return success to Client
 func Open(options DBOptions) (BlockchainDB, error) {return nil, nil}
 ```
-Invocation of ```Get```, ```Put```, ```Delete``` as single statement Tx or between ```Begin()``` and ```Commit()``` calls inside ```TxContex```, result in Transaction envelope created and sent to server. During Tx creation, all RWSets and Statement packed inside transaction envelop payload, client identity added to envelop payload header, payload signed and signature added to envelop.  
-
+Part of ```DBOptions``` are client PKI certificate and Private key, that will be used to sign transactions, authenticate communication with server and so on 
 
 
 Another, non transaction based API exposed by Client SDK, is **Provenance data access API**. 
