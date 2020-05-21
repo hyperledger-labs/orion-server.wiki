@@ -1,17 +1,21 @@
 Communication between SDK Client and server done over RESTFul service, using two sides TLS encryption.
 
 Server expose 4 sets of APIs to SDK
-- Transaction submit API
+- Transaction API
 - Database access API for RSets
 - Provenance data access API 
 - Admin API
 - Tx responses access API
 
-#### Transaction submit API
+#### Transaction API
 ```
 // Used to submit newly tx to server for validation/commit
 // Transaction data stored inside post request, including tx signature, client id, tx payload
 POST /tx/
+// Used to retrieve transaction content from ledger by id
+GET /tx/'txId'
+//Used to retrieve all block tx
+GET /tx?block='blockNum'
 ```
 
 #### Database access API for RSets
