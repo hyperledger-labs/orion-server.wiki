@@ -58,4 +58,21 @@ GET /merkle/{txId}/{height}
 // Return current Merkle tree root and ledger height
 // {hash, height}
 GET /merkle
-```   
+``` 
+
+** Admin API **
+```
+// Get all users in DB
+GET /user
+// Get specific user
+GET /user/{id}
+// Add new user to DB
+// User data send inside json object
+POST /user
+// Modify existing user in DB
+// User data send inside json object
+PUT /user	
+// Remove existing user
+DELETE /user/{id}
+```
+** Tx Response API **
