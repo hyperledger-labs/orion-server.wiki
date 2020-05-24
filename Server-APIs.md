@@ -30,6 +30,29 @@ GET /data/{key}
 This API consist from two parts - accessing historical data and providing cryptographic proofs for data related transactions
 
 Historical data
+
+Historical data queries returns changes of database values over time. Basic data structure for specific key packed in JSon object
+```json
+{
+// DB key
+"key": key,
+// Historical value
+"value": value,
+// Client time for client who submitted transaction
+"txTime": txTime,
+// Sequencer time when block was created
+"blockTime": blocktime,
+// Transaction that did the change
+"txId": txId,
+// Block number that holds changing tx
+"blockNumber": blocknumber,
+// Client who submitted changing tx
+"clientId": clientId,
+// Is this tx deleted this key
+"isDelete": isDelete
+}
+``` 
+This data structure used in all historical data access calls
 ```
 // To iterate over history values for given key
 // Used to implement GetHistoricalIterator operation
@@ -50,6 +73,8 @@ GET /history/{key}/{time}
 GET /historyforclient/{clientId}/{startTime}/{endTime}/{index}
 ```
 Transaction proof data
+
+To understand how proofs generated and validated, see [Transaction Poofs](Transactions-Proofs.md) 
 ```
 // Return hashes to validate Tx again Merkle tree, for given ledger height
 // First block of signatures are Tx signature(s), second block are Block signature(s)
