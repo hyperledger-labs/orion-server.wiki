@@ -80,7 +80,10 @@ type Provenance interface {
 
 ```
 To make picture complite, we expose **Admin API** to DB as well.
-It used by users with ```Admin``` role to create/update/delete users in DB. Call to this API are not part of DB transactions (Get/Put/Delete) and at first stage (PoC) will not be stored in ledger. To be noted, although calls to this API are not transactions, they still may result in transaction failures, because synchronization between different clients - if in one client some user was revoked write access to DB, but in another client same user execute update transaction.  
+It used by users with ```Admin``` role to create/update/delete users in DB. Call to this API are not part of DB transactions (Get/Put/Delete). 
+To make sure that all changes to user rights, etc distributed to all nodes in network, those calls will be stored as separate part of ledger block, not with transactions, and will be validated/committed before transactions in the block.
+This way all admin calls become part of consensus and will result in deterministic transaction validation results. 
+To be noted, although calls to this API are not transactions, they still may result in transaction failures, because synchronization between different clients - if in one client some user was revoked write access to DB, but in another client same user execute update transaction.  
 ```go
 // API to manage BlockchainDB users, accessible only to users with Admin role
 type UserManager interface {
