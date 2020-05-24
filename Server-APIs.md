@@ -11,9 +11,9 @@ Server expose 4 sets of APIs to SDK
 ```
 // Used to submit newly tx to server for validation/commit
 // Transaction data stored inside post request, including tx signature, client id, tx payload
-POST /tx/
+POST /tx
 // Used to retrieve transaction content from ledger by id
-GET /tx/'txId'
+GET /tx/{txId}
 //Used to retrieve all block tx
 GET /tx?block='blockNum'
 ```
@@ -22,7 +22,7 @@ GET /tx?block='blockNum'
 ```
 // Used to read data from DB both for RSet creation and Get operation
 // Returns JSON {key, value, version}
-GET /data/'key'
+GET /data/{key}
 ```
 
 #### Provenance data access API
@@ -36,25 +36,25 @@ Historical data
 // Can be invoked without index parameter
 // At the end of results page link to next page added
 // Returns JSON Array [{value, txTime, blockTime, txId, blockNumber, clientId, isDelete},...,{value, txTime, blockTime, txId, blockNumber, clientId, isDelete},...]
-GET /history/'key'/'startTime'/'endTime'/'index'
+GET /history/{key}/{startTime}/{endTime}/{index}
 
 // Used to implement GetValueAtTime operation
 // Returns JSON {value, txTime, blockTime, txId, blockNumber, clientId, isDelete}
-GET /history/'key'/'time'
+GET /history/{key}/{time}
 
 // To iterate over history of modifications done by specific client
 // Used to implement GetKeysModifiedByClientOverTime operation
 // Can be invoked without index parameter
 // At the end of results page link to next page added
 // Returns JSON Array [{key, value, txTime, blockTime, txId, blockNumber, isDelete},...,{key, value, txTime, blockTime, txId, blockNumber, isDelete},...]
-GET /historyforclient/'clientId'/'startTime'/'endTime'/'index'
+GET /historyforclient/{clientId}/{startTime}/{endTime}/{index}
 ```
 Transaction proof data
 ```
 // Return hashes to validate Tx again Merkle tree, for given ledger height
 // First block of signatures are Tx signature(s), second block are Block signature(s)
 // {[hash,..,hash], [signatures,..,signature], [signatures,..,signature]}
-GET /merkle/'txId'/'height' 
+GET /merkle/{txId}/{height} 
 // Return current Merkle tree root and ledger height
 // {hash, height}
 GET /merkle
