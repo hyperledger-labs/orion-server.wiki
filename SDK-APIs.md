@@ -79,7 +79,7 @@ type Provenance interface {
 }
 
 ```
-**Admin API**
+To make picture complite, we expose **Admin API** to DB as well
 This API used by users with ```Admin``` role to create/update/delete users in DB. Call to this API are not part of DB transactions (Get/Put/Delete) and at first stage (PoC) will not be stored in ledger. 
 ```go
 // API to manage BlockchainDB users, accessible only to users with Admin role
