@@ -32,7 +32,7 @@ This API consist from two parts - accessing historical data and providing crypto
 Historical data
 
 Historical data queries returns changes of database values over time. Basic data structure for specific key packed in JSon object
-```json
+```
 {
 // DB key
 "key": key,
