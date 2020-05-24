@@ -29,7 +29,7 @@ GET /data/{key}
 
 This API consist from two parts - accessing historical data and providing cryptographic proofs for data related transactions
 
-Historical data
+*Historical data*
 
 Historical data queries returns changes of database values over time. Basic data structure for specific key packed in JSon object
 ```
@@ -72,7 +72,7 @@ GET /history/{key}/{time}
 // Returns JSON Array [{key, value, txTime, blockTime, txId, blockNumber, isDelete},...,{key, value, txTime, blockTime, txId, blockNumber, isDelete},...]
 GET /historyforclient/{clientId}/{startTime}/{endTime}/{index}
 ```
-Transaction proof data
+*Transaction proof data*
 
 To understand how proofs generated and validated, see [Transaction Poofs](Transactions-Proofs.md) 
 ```
@@ -85,7 +85,7 @@ GET /merkle/{txId}/{height}
 GET /merkle
 ``` 
 
-** Admin API **
+**Admin API**
 ```
 // Get all users in DB
 GET /user
@@ -100,4 +100,4 @@ PUT /user
 // Remove existing user
 DELETE /user/{id}
 ```
-** Tx Response API **
+**Tx Response API**
