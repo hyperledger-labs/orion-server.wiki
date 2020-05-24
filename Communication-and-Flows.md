@@ -1,1 +1,1 @@
-### This page describe communication between components and flows of different data entries, including transactions and admin API calls
+**This page describe communication between components and flows of different data entries, including transactions and admin API calls**
