@@ -114,7 +114,7 @@ DELETE /user/{id}
 **Tx Response API**
 Each client SDK can register to tx responses for each transaction on multiple server nodes
 To do that, it should send POST request to TX Response API endpoint with all relevant data
-```json
+```
 {
   "txId": txId,
   "sdkendpoint": endpoint
@@ -126,7 +126,7 @@ POST /txresponse/
 GET /txresponse/{txid}
 ```
 Transaction response looks like this:
-```json
+```
 {
   "txId": txId,
   "status": status,
