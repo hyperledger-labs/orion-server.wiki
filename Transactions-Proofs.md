@@ -1,7 +1,7 @@
 ## Example how to validate all changes to marble
 Based on [Marbles](example/marbles.go) example
 
-For BlockchainDB methods see [API document](API.md)
+For BlockchainDB methods see [SDK API document](SDK-APIs.md)
 
 ```go
 func (t *Marbles) checkOwnershipChange(key string) error {

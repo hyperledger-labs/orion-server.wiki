@@ -61,7 +61,7 @@ Part of ```DBOptions``` are client PKI certificate and Private key, that will be
 
 
 Another, non transaction based API exposed by Client SDK, is **Provenance data access API**. 
-``` go
+```go
 // API to access provenance data
 type Provenance interface {
     // Get value for specific key at specific point of time
@@ -101,3 +101,9 @@ type UserManager interface {
 	DeleteUser(user User) error
 }
 ```
+
+In addition, Client SDK expose REST endpoint, to recieve transaction responses
+```
+POST /txresponse
+```
+Tx response structure described in [Server APIs](Server-APIs.md)
