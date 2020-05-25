@@ -4,8 +4,7 @@ Client SDK expose multiple APIs
 
 First and basic API is **KV data store API**.
 
-At database level, all data access methods ```Get```, ```Put```, ```Delete``` executed as single statement transactions and same method executed as part of ```TxContext```, executed as part of multi statement transaction.
-
+All data access methods ```Get```, ```Put```, ```Delete``` can be executed only as part of transaction. As opposite to earlier design, there is no need in CAS method, because we moved back to full transaction support.
 ```go
 
 // Basic KV Store API
@@ -39,9 +38,9 @@ type TxContext interface {
     Abort() error
 }
 ```
-Invocation of ```Get```, ```Put```, ```Delete``` between ```Begin()``` and ```Commit()``` calls inside ```TxContex```, result in Transaction envelope created and sent to server. During Tx creation, all RWSets and Statement packed inside transaction envelop payload, client identity added to envelop payload header, payload signed and signature added to envelop.  
+Invocation of ```Get```, ```Put```, ```Delete``` between ```Begin()``` and ```Commit()``` calls inside ```TxContex```, results in Transaction envelope created and sent to server. During Tx creation, all RWSets and Statements packed inside transaction envelope payload, client identity added to envelope payload header, payload signed and signature added to envelope. For full envelope structure, see [Transaction](Transaction) document.
 
-```Commit()``` call returns only after required number of tx responses collected from db nodes. To understand how responses collected and what response structure, see [Server APIs](Server-APIs).
+```Commit()``` call returns only after required number of tx responses collected from db nodes. To understand how responses collected and what response structure, see [Server APIs](Server-APIs). Please note that ```Commit()``` returns ```Digest``` structure, contains root of merkle tree and ledger height.
 
 Connection to Blockchain DB done by using ```Open()``` API, exposed by Client SDK as well
 ```go
@@ -90,13 +89,13 @@ type Provenance interface {
 }
 
 ```
-To make picture complite, we expose **Admin API** to DB as well.
+To make picture complete, we expose **Admin API** to DB as well.
 It used by users with ```Admin``` role to create/update/delete users in DB. Call to this API are not part of DB transactions (Get/Put/Delete). 
 
-To make sure that all changes to user rights, etc distributed to all nodes in network, those calls will be stored as separate part of ledger block, not with transactions, and will be validated/committed before transactions in the block.
+To make sure all changes to user rights, etc distributed to all nodes in network, those calls will be stored as separate part of ledger block, not with transactions, and will be validated/committed only after all block transactions validated/committed. Actually, each such call will cause to Sequencer to cut the block.
 This way all admin calls become part of consensus and will result in deterministic transaction validation results. 
 
-Although calls to this API are not transactions, they still affect transactions validation results, because synchronization between different clients - if in one client some user was revoked write access to DB, but in another client same user execute update transaction. So, those calls will affect results of early transaction reordering in block  
+Admin calls are not part of block transactions and will not affect transactions validation result if no block pipelining (inter block conflicts). It means all transaction failures caused by admin API call will happens on early stages.
 ```go
 // API to manage BlockchainDB users, accessible only to users with Admin role
 type UserManager interface {

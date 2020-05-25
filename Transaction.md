@@ -26,7 +26,7 @@ Transaction creation/execution done in Client SDK and includes following steps
 When a Sequencer receives a transaction envelope, it needs to check whether the signer is a member of the blockchain DB. When the envelope is signed by the valid signer, the transaction would be added to a queue.
 
 #### Transaction Serialization
-- At the block timeout, the leader node would pick the next batch of transactions to be included in the next block. The leader can pick using one the following option provided by the user:
+- At the block timeout, reaching size limit or receiving configuration change (admin API call), the leader node would pick the next batch of transactions to be included in the next block. The leader can pick using one the following option provided by the user:
   1. FIFO_ORDER -- fair to all clients
   2. REORDER_FOR_CONFLICT_REDUCTION  -- trading fairness for the performance
   3. MAXIMIZE_PARALLEL_VALIDATION -- trading fairness for the performance
@@ -36,6 +36,7 @@ For more details about transaction serialization algorithm, see [Transaction Ser
 **Important remark** - to reduce amount of inter-block conflicts, block transactions RSets re-checked before block creation (before serialization) and block pipelining will be disabled (at least, for PoC), i.e. new block will start to form in leader only after previous block was applied to local database.
 Transaction failure during this check marked as ```Early Fail Tx (2)``` 
 
+**Important remark 2** - configuration change will be stored in block as well.
 #### Consensus and block distribution
 Once transaction serialization done, a block created in leader node, consensus would be executed across nodes. Once the majority of the nodes agree on the created block (as per the employed consensus algorithm), the block would be added to the block queue in each node. 
 
@@ -74,6 +75,8 @@ Basic assumption is no conflicting transactions send to be validated/committed i
 - We revalidate Tx RSet correctness, by reading same values again and checking MVCC values
 - For database that support WSet apply, we just apply WSet
 - For database that not support WSet apply, we just execute Put statements in transaction, one by one 
+
+**Important note** - if block contains configuration change (admin API call), it will be executed after all transactions validation/commit.
 
 #### Handling responses
 We have multiple network nodes that commit transactions. Some ot the nodes may fail, become byzantine, so how we should handle node responses to transaction

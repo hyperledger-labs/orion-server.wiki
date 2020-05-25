@@ -135,12 +135,12 @@ This server API invoked by Client SDK *Admin API*, to manage users on Blockchain
 Each server node should keep full list of DB users, including their id, role(s) and certificates, but not private keys.
 
 User data used during multiple stages in transaction flow:
-- Before early transaction reordering, to check transaction validity (are user roles sufficient to execute transaction) and this way fail tx early, before forming block 
-- During validation/commit phase in each db node
+- Before early transaction reordering, to check transaction validity (are user roles sufficient to execute transaction) and this way fail tx early, before forming block. 
+- During validation/commit phase in each db node.
 
 To make sure all admin commands replicated to all nodes in same order, we will add those commands to ledger block,
-but not to tx merkle tree. Upon block receiving from consensus, all admin updates executed before any tx validation, in same order they ordered inside block,
-and only after that, based on updated users data, block transactions validated/committed.
+but not to tx merkle tree. Upon block receiving from consensus, all admin updates will be executed after all transactions validation/commit. Actually, as it already mentioned in [Client SDK APIs](Client-SDK-APIs) document, only one such configuration change can be in one block executed before any tx validation, in same order they ordered inside block,
+this way such call cause to Sequencer to cut the block.
 ```proto
 message Empty {}
 message Response {}
