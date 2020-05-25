@@ -139,7 +139,7 @@ User data used during multiple stages in transaction flow:
 - During validation/commit phase in each db node.
 
 To make sure all admin commands replicated to all nodes in same order, we will add those commands to ledger block,
-but not to tx merkle tree. Upon block receiving from consensus, all admin updates will be executed after all transactions validation/commit. Actually, as it already mentioned in [Client SDK APIs](Client-SDK-APIs) document, only one such configuration change can be in one block executed before any tx validation, in same order they ordered inside block,
+but not to tx merkle tree. Upon block receiving from consensus, all admin updates will be executed after all transactions validation/commit. Actually, as it already mentioned in [Client SDK APIs](Client-SDK-APIs) document, only one such configuration change can be in one block,
 this way such call cause to Sequencer to cut the block.
 ```proto
 message Empty {}
