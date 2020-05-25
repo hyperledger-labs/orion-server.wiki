@@ -27,7 +27,7 @@ GET /data/{key}
 
 #### Provenance data access API
 
-This API consist from two parts - accessing historical data and providing cryptographic proofs for data related transactions
+This API consists from two parts - accessing historical data and providing cryptographic proofs for data related transactions
 
 *Historical data*
 
@@ -74,7 +74,7 @@ GET /historyforclient/{clientId}/{startTime}/{endTime}/{index}
 ```
 *Transaction proof data*
 
-To understand how proofs generated and validated, see [Transaction Poofs](Transactions-Proofs.md) 
+To understand how proofs generated and validated, see [Transaction Poofs](Transaction-Proofs.md) 
 ```
 // Return hashes to validate Tx again Merkle tree, for given ledger height
 // First block of signatures are Tx signature(s), second block are Block signature(s)
@@ -112,6 +112,7 @@ PUT /user
 DELETE /user/{id}
 ```
 **Tx Response API**
+
 Each client SDK can register to tx responses for each transaction on multiple server nodes
 To do that, it should send POST request to TX Response API endpoint with all relevant data
 ```

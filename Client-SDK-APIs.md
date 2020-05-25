@@ -102,7 +102,7 @@ type UserManager interface {
 }
 ```
 
-In addition, Client SDK expose REST endpoint, to recieve transaction responses
+In addition, Client SDK expose REST endpoint, to receive transaction responses
 ```
 POST /txresponse
 ```

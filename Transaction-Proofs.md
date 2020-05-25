@@ -1,7 +1,34 @@
-## Example how to validate all changes to marble
+#### Proof generation algorithm
+
+As mentioned in [Transaction](Transaction.md) document, during provenance data creation phase,
+```{Key, newValue, BlockTime, BlockNumber, TxTime, TxId, ClientId, IsDelete, IsOk}``` tuple stored as provenance data for each key in WSet.
+
+The data in tuple used to create cryptographic proof:
+- ```TxId``` used to validate that transaction is part of block identified by ```BlockNumber```
+  - We assume that transactions stored in block as Merkle Tree and based on this is is easy to generate cryptographic proof that transaction with current ```TxId``` is part of block
+    - For example, to prove that ```Tx3``` is part of block Merkle tree with root B3.. , we need Tx3, its hash – 15.. and 78.. (hash of sibling transaction),  A2.. (sibling in Merkle tree), F5.. (sibling in Merkle tree).
+- In addition, like QLDB, we will build a continuously updating Merkle tree of ledger blocks     
+  - This tree will be used to generate proof that block is part of ledger
+  - To provide proof that block with Merkle root B3.. is part of ledger, we provide:
+   33.. (previous block hash), C3.. (next block hash), 15.. (sibling in Merkle tree), 76.. (sibling in Merkle tree) – more or less same procedure as proof for Tx in block
+  - Please note, that as part of proof request, ledger height at a time provided, so some parts of merkle tree require recalculation, to be relevant to given ledger height.    
+- So, at the end, as proof, we provide Tx hash, siblings in block Merkle tree until root, prev block hash, next block hash, siblings in ledger Merkle tree until root
+  - For all entities with signatures, like Tx, Block, we will provide signatures as well
+
+- If we want to store more that one Merkle tree inside block, for example, to store all state changes in block, it is really simple to provide proofs for leaf in any of Merkle trees
+  - Lets mark root of Tx Merkle tree as TxTreeRoot and root of state changes Merkle tree as StateTreeRoot
+  - We store hash of TxTreeRoot||StateTreeRoot in block header, along/instead of TxTreeRoot and StateTreeRoot. Lets call it as MergedTreeRoot. This way we _merged_ both Merkle trees
+    - This way we can add any numbers of Merkle trees inside block, if we need
+  - To calculate block hash, we use PrevBlockHash||MergedTreeRoot
+  - To provide proof for transaction, we add StateTreeRoot in list of provided hashes before PrevBlockHash, to calculate MergedTreeRoot
+  - To provide proof for state change, we add TxTreeRoot in list of provided hashes before PrevBlockHash, to calculate MergedTreeRoot
+
+**Final remark** - because we need ledger Merkle tree root for validations, we can return it, along with ledger height, as response to commit
+
+#### Example how to validate all changes to marble
 Based on [Marbles](example/marbles.go) example
 
-For BlockchainDB methods see [SDK API document](SDK-APIs.md)
+For proof and provenance APIs, see [Client API document](Client-SDK-APIs.md)
 
 ```go
 func (t *Marbles) checkOwnershipChange(key string) error {
