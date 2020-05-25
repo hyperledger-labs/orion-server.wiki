@@ -106,4 +106,4 @@ In addition, Client SDK expose REST endpoint, to receive transaction responses
 ```
 POST /txresponse
 ```
-Tx response structure described in [Server APIs](Server-APIs.md)
+Tx response structure described in [Server APIs](Server-APIs)

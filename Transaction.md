@@ -31,7 +31,7 @@ When a Sequencer receives a transaction envelope, it needs to check whether the 
   2. REORDER_FOR_CONFLICT_REDUCTION  -- trading fairness for the performance
   3. MAXIMIZE_PARALLEL_VALIDATION -- trading fairness for the performance
   
-For more details about transaction serialization algorithm, see [Transaction Serialization](Transaction-Serialization.md)
+For more details about transaction serialization algorithm, see [Transaction Serialization](Transaction-Serialization)
 
 **Important remark** - to reduce amount of inter-block conflicts, block transactions RSets re-checked before block creation (before serialization) and block pipelining will be disabled (at least, for PoC), i.e. new block will start to form in leader only after previous block was applied to local database.
 Transaction failure during this check marked as ```Early Fail Tx (2)``` 
@@ -67,7 +67,7 @@ Provenance data structure:
 - In addition, we will create reverse index that maps ```TxId``` to ```BlockNumber```  
   - To easy find block that contains specific transaction
   
-For proof generation and example, see [Transaction Proof](Transaction-Proofs.md) document
+For proof generation and example, see [Transaction Proof](Transaction-Proofs) document
 
 #### Transaction validation/commit
 Basic assumption is no conflicting transactions send to be validated/committed in parallel
@@ -78,7 +78,7 @@ Basic assumption is no conflicting transactions send to be validated/committed i
 #### Handling responses
 We have multiple network nodes that commit transactions. Some ot the nodes may fail, become byzantine, so how we should handle node responses to transaction
 - Each node that sends response to SDK, should sign this response.
-  - Response send using pub/sub primitive, explained in [Client SDK APIs](Client-SDK-APIs.md) and [Server APIs](Server-APIs.md) documents.
+  - Response send using pub/sub primitive, explained in [Client SDK APIs](Client-SDK-APIs) and [Server APIs](Server-APIs.md) documents.
     - In addition, regeneration of response possible, see same documents
 - SDK collect required number of responses, defined in ```TxOptions``` - per transaction or ```DBOptions``` - for database and only after that pass result of transaction execution to client
   - For KV Store, only OK/FAIL responses are possible 

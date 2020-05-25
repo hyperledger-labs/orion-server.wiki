@@ -1,6 +1,6 @@
 #### Proof generation algorithm
 
-As mentioned in [Transaction](Transaction.md) document, during provenance data creation phase,
+As mentioned in [Transaction](Transaction) document, during provenance data creation phase,
 ```{Key, newValue, BlockTime, BlockNumber, TxTime, TxId, ClientId, IsDelete, IsOk}``` tuple stored as provenance data for each key in WSet.
 
 The data in tuple used to create cryptographic proof:
@@ -28,7 +28,7 @@ The data in tuple used to create cryptographic proof:
 #### Example how to validate all changes to marble
 Based on [Marbles](example/marbles.go) example
 
-For proof and provenance APIs, see [Client API document](Client-SDK-APIs.md)
+For proof and provenance APIs, see [Client API document](Client-SDK-APIs)
 
 ```go
 func (t *Marbles) checkOwnershipChange(key string) error {

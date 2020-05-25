@@ -74,7 +74,7 @@ GET /historyforclient/{clientId}/{startTime}/{endTime}/{index}
 ```
 *Transaction proof data*
 
-To understand how proofs generated and validated, see [Transaction Poofs](Transaction-Proofs.md) 
+To understand how proofs generated and validated, see [Transaction Poofs](Transaction-Proofs) 
 ```
 // Return hashes to validate Tx again Merkle tree, for given ledger height
 // First block of signatures are Tx signature(s), second block are Block signature(s)
