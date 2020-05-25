@@ -10,12 +10,6 @@ At database level, all data access methods ```Get```, ```Put```, ```Delete``` ex
 
 // Basic KV Store API
 type DB interface {
-    // Get current value for key
-    Get(key string) ([]byte, error)
-    // Update value for key
-    Put(key string, value []byte) error
-    // Delete key and value
-    Delete(key string) error
     // Initiate transaction context
     // TxOptions may override DBOptions:
     // 1. How many servers used to read data during Tx creation/execution
@@ -39,13 +33,15 @@ type TxContext interface {
     // Marks transaction context, collect all tx data
     // and send transaction to execution
     // Returns Merkle tree root and ledger height
-    Commit() (Hash, uint64, error)
+    Commit() (*Digest, error)
     // Cancel transaction context, discard all transaction
     // data
     Abort() error
 }
 ```
-Invocation of ```Get```, ```Put```, ```Delete``` as single statement Tx or between ```Begin()``` and ```Commit()``` calls inside ```TxContex```, result in Transaction envelope created and sent to server. During Tx creation, all RWSets and Statement packed inside transaction envelop payload, client identity added to envelop payload header, payload signed and signature added to envelop.  
+Invocation of ```Get```, ```Put```, ```Delete``` between ```Begin()``` and ```Commit()``` calls inside ```TxContex```, result in Transaction envelope created and sent to server. During Tx creation, all RWSets and Statement packed inside transaction envelop payload, client identity added to envelop payload header, payload signed and signature added to envelop.  
+
+```Commit()``` call returns only after required number of tx responses collected from db nodes. To understand how responses collected and what response structure, see [Server APIs](Server-APIs).
 
 Connection to Blockchain DB done by using ```Open()``` API, exposed by Client SDK as well
 ```go
@@ -63,6 +59,21 @@ Part of ```DBOptions``` are client PKI certificate and Private key, that will be
 Another, non transaction based API exposed by Client SDK, is **Provenance data access API**. 
 ```go
 // API to access provenance data
+type Proof struct {
+    // Path to tx inside block
+    blockpath []Hash
+    // Path to block inside dynamic ledger merkle tree combined with ledger merkle list
+    ledgerpath []Hash
+    // tx signatures
+    txsignature []Signature
+    // block signature
+    blocksignature []Signature
+}
+type Digest struct {
+    root Hash
+    uint64 height
+}
+
 type Provenance interface {
     // Get value for specific key at specific point of time
     // In no value existed, return nil 
@@ -73,9 +84,9 @@ type Provenance interface {
     GetKeysModifiedByClientOverTime(clinetId string, start, end time.Time) (HistoricalIterator, error)
     // Return hashes to validate Tx again Merkle tree, for given ledger height
     // First block of signatures are Tx signatures, second block are Block signatures
-    GetTxProof(txId []byte, height uint64)([]Hash, []Signature, []Signature, error) 
+    GetTxProof(txId []byte, height uint64)(*Proof, error) 
     // Return current Merkle tree root and ledger height
-    GetMerkleRoot()(Hash, uint64, error)
+    GetMerkleRoot()(*Digest, error)
 }
 
 ```
