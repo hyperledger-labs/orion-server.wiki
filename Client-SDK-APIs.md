@@ -96,6 +96,8 @@ To make sure all changes to user rights, etc distributed to all nodes in network
 This way all admin calls become part of consensus and will result in deterministic transaction validation results. 
 
 Admin calls are not part of block transactions and will not affect transactions validation result if no block pipelining (inter block conflicts). It means all transaction failures caused by admin API call will happens on early stages.
+
+**Important note** - admin API calls resemble Fabric config transactions and handled more or less in same way.
 ```go
 // API to manage BlockchainDB users, accessible only to users with Admin role
 type UserManager interface {
@@ -112,8 +114,5 @@ type UserManager interface {
 }
 ```
 
-In addition, Client SDK expose REST endpoint, to receive transaction responses
-```
-POST /txresponse
-```
+Collecting transaction responses not exposed to Client and there is no API for that. Policy how many responses to collect defined during ```Open()``` or ```Begin()``` calls and 
 Tx response structure described in [Server APIs](Server-APIs)
