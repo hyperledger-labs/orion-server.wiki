@@ -299,6 +299,59 @@ type NextTxBatchQueue interface {
 ```
 
 ## Block Creation and Replication
+```go
+type MerkleTree interface {
+    AddContent(content *Content)
+    GetSize() uint64
+    GetRoot(size uint64) (Hash, error)
+    GetContent(index uint64) (*Content, error)
+    GetAllContent() []*Content
+    GetProof(size, index uint64) ([]Hash, error)
+}
+
+type merkleTree struct {
+    root *treeNode
+    leafs []*treeNode
+    lock *sync.RWMutex
+}
+type treeNode struct {
+    data *Content
+    left *treeNode
+    right *treeNode
+    parent *treeNode
+}
+
+type merkleTree struct {
+    tree []*treeNode
+    leafs []*treeNode	
+}
+
+type block struct {
+    header *pb.BlockHeader
+    tree *merkleTree
+    tx []*pb.Envelope
+}
+
+type Block interface {
+    AddTransactions([]*pb.Envelope)
+    Serialize() *pb.Block
+}
+
+type consenter struct {
+    queue *blockQueue	
+}
+
+type Consenter interface {
+    identity.SignerSerializer
+    // AcceptBlock adds a block to the block queue.
+    AcceptBlock(block Block) error
+    // Send block to network
+    SendBlock(block Block) error
+    // Incoming block handler
+    OnBlock(block Block) error
+}
+
+```
 
 ## Block Queue
 ```go
