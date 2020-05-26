@@ -193,7 +193,8 @@ message BlockNumber {
 }
 
 message Block {
-    repeated Envelope envelopes = 1,
+    BlockHeader header = 1,
+    repeated Envelope envelopes = 2,
 }
 
 message Envelope {
@@ -306,9 +307,21 @@ type block struct {
     tx []*pb.Envelope
 }
 
-type Block interface {
-    AddTransactions([]*pb.Envelope)
-    Serialize() *pb.Block
+type blockCreator struct {
+	hash   []byte
+	number uint64
+}
+
+// Creates new blocks, using data from blockCreator
+type BlockCreator interface {
+    CreateNextBlock(messages []*cb.Envelope) *pb.Block	
+}
+
+// BlockPuller is used to pull blocks from other OSN
+type BlockPuller interface {
+	PullBlock(seq uint64) *common.Block
+	HeightsByEndpoints() (map[string]uint64, error)
+	Close()
 }
 
 type consenter struct {
@@ -316,7 +329,7 @@ type consenter struct {
 }
 
 type Consenter interface {
-    identity.SignerSerializer
+    identity.Signer
     // AcceptBlock adds a block to the block queue.
     AcceptBlock(block Block) error
     // Send block to network
