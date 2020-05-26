@@ -30,27 +30,27 @@ type DB interface {
     UserQuerier
 }
 
+// DataQuerier provides API to query states from the DB
 type DataQuerier interface {
     Get(key string) ([]byte, error)
 }
 
-// TxContext provides KV store APIs
+// TxContext provides APIs to both query and modify states
 type TxContext interface {
     DataQuerier
     // Put stores the given key and value
     Put(key string, value []byte) error
-    // Delete deletes the given key 
+    // Delete deletes the given key
     Delete(key string) error
-    // Users provides APIs for user management 
+    // Users provides APIs for user management
     Users
-    // Commit commits the transaction and return the 
+    // Commit commits the transaction and return the
     // block merkel tree root and the block number at which
     // the transaction got added
     Commit() (*Digest, error)
     // Cancel transaction context, discard all transaction
     // data
     Abort() error
-
 }
 
 type Digest struct {
@@ -62,14 +62,14 @@ type Provenance interface {
     // GetValueAtTime returns the value of a key at a given time
     GetValueAtTime(key string, date time.Time) (*HistoricalValue, error)
     // GetHistoryIterator returns an iterator to iter over the historical
-    // value of a given key. 
+    // value of a given key.
     GetHistoryIterator(key string, opt QueryOption) (HistoryIterator, error)
     // GetTxProof return a proof for a given txId so that the caller can
-    // validate the authenticity of the transaction. 
-    GetTxProof(txId string)(*Proof, error) 
+    // validate the authenticity of the transaction.
+    GetTxProof(txId string) (*Proof, error)
     // GetMerkleRoot returns the current block merkle root hash and the last committed
     // block number
-    GetMerkleRoot()(*Digest, error)
+    GetMerkleRoot() (*Digest, error)
 }
 
 type HistoryIterator interface {
@@ -79,20 +79,20 @@ type HistoryIterator interface {
 
 type UserQuerier interface {
     // GetUsers returns all users in the DB
-	GetUsers() []User
-	// GetUsersForRole returns all users in the DB with a given role
-	GetUsersForRole(role Role) []User
+    GetUsers() []User
+    // GetUsersForRole returns all users in the DB with a given role
+    GetUsersForRole(role Role) []User
 }
 
 // API to manage BlockchainDB users, accessible only to users with Admin role
 type User interface {
     UserQueries
-	// AddUsers adds a new user to the DB
-	AddUser(user User) error
-	// UpdateUser updates an existing user in the DB
-	UpdateUser(user User) error
-	// DeleteUser deletes an existing user in the DB
-	DeleteUser(user User) error
+    // AddUsers adds a new user to the DB
+    AddUser(user User) error
+    // UpdateUser updates an existing user in the DB
+    UpdateUser(user User) error
+    // DeleteUser deletes an existing user in the DB
+    DeleteUser(user User) error
 }
 ```
 
@@ -110,7 +110,7 @@ service Query {
 
 
 service Transaction {
-    rpc SubmitTx(stream Envelope) returns (stream Response)
+    rpc SubmitTransaction(stream Envelope) returns (stream Response)
 }
 
 message DataQuery {
@@ -126,8 +126,8 @@ message Value {
 }
 
 message Version {
-    uint64 block    = 1;
-    uint64 position = 2;
+    uint64 block_num = 1;
+    uint64 tx_num    = 2;
 }
 
 message HistoryQuery {
@@ -158,20 +158,21 @@ message HistoricalData {
 
 message ProofQuery {
     User   user      = 1;
-    bytes  signature = 2;    
+    bytes  signature = 2;
     string txID      = 3;
 }
 
 message Proof {
-    // Path to tx inside blocks merkle tree 
+    // Path to tx inside blocks merkle tree
     repeated bytes blockpath = 1;
-    // Path to block inside dynamic ledger merkle treee 
+    // Path to block inside dynamic ledger merkle tree
     repeated bytes ledgerpath = 2;
     // Transaction signatures
     repeated bytes txsignatures = 3;
     // Block signatures
     repeated bytes blocksignatures = 4;
-} 
+}
+
 message Digest {
     // Ledger merkle tree root
     bytes root_hash = 1,
@@ -218,85 +219,86 @@ message User {
 }
 ```
 
-## Request Handler
+## Transaction Service
 
 ```go
-type requestHandler struct {
+type transactionService struct {
      membershipMgr MembershipManager
      txQueue       TransactionQueue
-     stateDB	   StateDB
-     provenanceDB  ProvenanceDB
-     blockStore    BlockStore
 }
 
-type RequestHandler interface {
-	 Get(query *pb.DataQuery) (*pb.Value, error)
-     GetHistory(query *pb.HistoryQuery) (*pb.HistoryDataSet, error)
-     GetProof(query *pb.ProofQuery) (*pb.Proof, error)
-     GetMerkleRoot() *pb.Digest
+type TransactionService interface {
      SubmitTransaction(txEnvelope *pb.Envelope) error
-     GetTx(txID *pb.TxID) returns (Envelope)
-     GetBlock(blkNum *pb.BlockNumber) *pb.Block
-     GetUsers(query *pb.UserQuery) *pb.Users
-     AddUser(usr *pb.User) *pb.Response
-     UpdateUser(usr *pb.User) *pb.Response
-     DeleteUser(usr *pb.User) *pb.Response
 }
 ```
 
 ## Membership Manager
 ```go
+type membershipManager struct {
+     verifier Verifier
+     db       DB
+}
 
+type MembershipManager interface {
+     VerifySignature(txEnvelope *pb.Envelope) (bool, error)
+}
 ```
 
 ## Transaction Queue
 ```go
 type transactionQueue struct {
      Queue []*pb.Transaction
+     mu    sync.RWMutex
 }
 
 type TransactionQueue interface {
      Enqueue(tx *pb.Transaction) error
-	 Dequeue() (tx *pb.Transaction, error)
-	 Peek() (tx *pb.Transaction, error)
-	 Size() uint64
+     Dequeue() (tx *pb.Transaction, error)
+     Peek() (tx *pb.Transaction, error)
+     Size() uint64
 }
 ```
 
+## Transaction Batch Selector
 ```go
-type StateDB interface {
-    Get(key string) ([]byte, version, error)
+type transactionBatchSelector struct {
+     txQueue          TransactionQueue
+     dependencyGraph  DependencyGraph
+     treeBuilder      TxMerkelTreeBuilder
+     nextTxBatchQueue NextTxBatchQueue
+}
+
+type dependencyGraph struct {
+     txWithNoInEdges []*transactionNode
+     reads           map[string][]*transactionNode
+     writes          map[string][]*transactionNode
+}
+
+type transactionNode struct {
+     txID   string
+     inEdges  []*transactionNode
+     outEdges []*transactionNode
+}
+
+type DependencyGraph interface {
+     AddTransaction(txs []*pb.Transaction) error
+     RemoveTransactions(txs []*pb.Transaction) error
+     GetTransactions(numTxs int, OPTIMIZATION_TYPE int) []*pb.Transaction
+}
+
+type nextTxBatchQueue struct {
+     queue [][BLOCK_SIZE]*pb.Transaction
+     mu    sync.RWMutex
+}
+
+type NextTxBatchQueue interface {
+     Enqueue(txs []*pb.Transaction) error
+     Dequeue() (txs []*pb.Transaction, error)
+     Size() uint64
 }
 ```
 
-## Block Creator
-```go
-
-```
-
-## Transaction Selector
-```go
-type transactionSelector struct {
-    graph        TransactionDependencyTracker
-    reorder      TransactionReorderer
-    txMerkleTree MerkleTreeBuilder
-}
-```
-
-## Transaction Dependency Tracker
-```go
-
-```
-
-## Transaction Reorderer
-```go
-
-```
-
-## Transaction Merkle Tree Builder
-```go
-
-```
+## Block Creation and Replication
 
 ## Block Queue
 ```go
@@ -308,6 +310,24 @@ type transactionSelector struct {
 
 ```
 
+## Query Service
+```go
+type transactionService struct {
+     stateDB      StateDB
+     provenanceDB ProvenanceDB
+     blockStore   BlockStore
+}
+
+type QueryService interface {
+     Get(query *pb.DataQuery) (*pb.Value, error)
+     GetHistory(query *pb.HistoryQuery) (*pb.HistoryDataSet, error)
+     GetProof(query *pb.ProofQuery) (*pb.Proof, error)
+     GetMerkleRoot() *pb.Digest
+     GetTx(txID *pb.TxID) returns (Envelope)
+     GetBlock(blkNum *pb.BlockNumber) *pb.Block
+     GetUsers(query *pb.UserQuery) *pb.Users
+}
+```
 ## StateDB
 ```go
 
