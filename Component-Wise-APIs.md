@@ -300,32 +300,6 @@ type NextTxBatchQueue interface {
 
 ## Block Creation and Replication
 ```go
-type MerkleTree interface {
-    AddContent(content *Content)
-    GetSize() uint64
-    GetRoot(size uint64) (Hash, error)
-    GetContent(index uint64) (*Content, error)
-    GetAllContent() []*Content
-    GetProof(size, index uint64) ([]Hash, error)
-}
-
-type merkleTree struct {
-    root *treeNode
-    leafs []*treeNode
-    lock *sync.RWMutex
-}
-type treeNode struct {
-    data *Content
-    left *treeNode
-    right *treeNode
-    parent *treeNode
-}
-
-type merkleTree struct {
-    tree []*treeNode
-    leafs []*treeNode	
-}
-
 type block struct {
     header *pb.BlockHeader
     tree *merkleTree
@@ -403,5 +377,29 @@ type QueryService interface {
 
 ## Block Merkle Tree Builder
 ```go
+type MerkleTree interface {
+    AddContent(content *Content)
+    GetSize() uint64
+    GetRoot(size uint64) (Hash, error)
+    GetContent(index uint64) (*Content, error)
+    GetAllContent() []*Content
+    GetProof(size, index uint64) ([]Hash, error)
+}
 
+type merkleTree struct {
+    root *treeNode
+    leafs []*treeNode
+    lock *sync.RWMutex
+}
+type treeNode struct {
+    data *Content
+    left *treeNode
+    right *treeNode
+    parent *treeNode
+}
+
+type merkleTree struct {
+    tree []*treeNode
+    leafs []*treeNode	
+}
 ```
