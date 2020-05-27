@@ -1,15 +1,18 @@
 ![Components](components.png)
 
-## APIs exposed by SDK to the application developers
+## (1) APIs exposed by SDK to the application developers
 ```go
 
-// Open opens a connection to a database instance
+// Open opens an existing db associated with the dbName
 // DBOptions may specify:
 // 1. Required transaction isolation level
 // 2. Number of servers used to read data
 // 2. Number of responses should be collected by Client SDK during Commit() call
 //    to return success to Client
 func Open(dbName string, options DBOptions) (DB, error)
+
+// Creates create a new database using the given dbName
+func Create(dbName string, DBOptions) (DB, error)
 
 // DB provides APIs to begin a transaction context, to perform provenance queries, and close the db connection.
 type DB interface {
@@ -96,7 +99,7 @@ type User interface {
 }
 ```
 
-## APIs exposed by the DB server to the SDK
+## (2) APIs exposed by the DB server to the SDK
 ```go
 service Query {
     rpc Get(DataQuery) returns (Value)
@@ -117,7 +120,7 @@ message DataQuery {
     User   user      = 1;
     bytes  signature = 2;
     string dbName    = 3;
-    string key       = 4; 
+    string key       = 4;
 }
 
 message Value {
@@ -195,6 +198,7 @@ message BlockNumber {
 message Block {
     BlockHeader header = 1,
     repeated Envelope envelopes = 2,
+    TxMerkleTree tx_merkle_tree = 3;
 }
 
 message Envelope {
@@ -220,12 +224,12 @@ message User {
 }
 ```
 
-## Transaction Service
+## (3) Transaction Service
 
 ```go
 type transactionService struct {
-     membershipMgr MembershipManager
-     txQueue       TransactionQueue
+     cryptoProvider CryptoProvider
+     txQueue        TransactionQueue
 }
 
 type TransactionService interface {
@@ -233,20 +237,27 @@ type TransactionService interface {
 }
 ```
 
-## Membership Manager
+## (4) Crypto Provider and Membership Manager
 ```go
-type membershipManager struct {
+type cryptoProvider struct {
      verifier Verifier
      db       DB
 }
 
-type MembershipManager interface {
-     VerifySignature(txEnvelope *pb.Envelope) (bool, error)
+type CryptoProvider interface {
+     Authenticate(txEnvelope *pb.Envelope) (bool, error)
 }
 ```
 
-## Transaction Queue
+## (5) Transaction Batch Selector
 ```go
+type transactionBatchSelector struct {
+     txQueue          TransactionQueue
+     dependencyGraph  DependencyGraph
+     treeBuilder      TxMerkelTreeBuilder
+     nextTxBatchQueue NextTxBatchQueue
+}
+
 type transactionQueue struct {
      Queue []*pb.Transaction
      mu    sync.RWMutex
@@ -257,16 +268,6 @@ type TransactionQueue interface {
      Dequeue() (tx *pb.Transaction, error)
      Peek() (tx *pb.Transaction, error)
      Size() uint64
-}
-```
-
-## Transaction Batch Selector
-```go
-type transactionBatchSelector struct {
-     txQueue          TransactionQueue
-     dependencyGraph  DependencyGraph
-     treeBuilder      TxMerkelTreeBuilder
-     nextTxBatchQueue NextTxBatchQueue
 }
 
 type dependencyGraph struct {
@@ -284,7 +285,8 @@ type transactionNode struct {
 type DependencyGraph interface {
      AddTransaction(txs []*pb.Transaction) error
      RemoveTransactions(txs []*pb.Transaction) error
-     GetTransactions(numTxs int, OPTIMIZATION_TYPE int) []*pb.Transaction
+     TopologicalSort() []*pb.Transaction
+	 GetTransactionsFromLevel(level int) []*pb.Transaction
 }
 
 type nextTxBatchQueue struct {
@@ -299,25 +301,19 @@ type NextTxBatchQueue interface {
 }
 ```
 
-## Block Creation and Replication
+## (6) Block Creation and Replication
 ```go
-type block struct {
-    header *pb.BlockHeader
-    tree *merkleTree
-    tx []*pb.Envelope
-}
 
 type blockCreator struct {
-	hash   []byte
-	number uint64
+    nextTxBatchQueue NextTxBatchQueue
 }
 
 // Creates new blocks, using data from blockCreator
 type BlockCreator interface {
-    CreateNextBlock(messages []*cb.Envelope) *pb.Block	
+    CreateNextBlock(messages []*pb.Envelope) *pb.Block
 }
 
-// BlockPuller is used to pull blocks from other OSN
+// BlockPuller is used to pull blocks from other OSN
 type BlockPuller interface {
 	PullBlock(seq uint64) *common.Block
 	HeightsByEndpoints() (map[string]uint64, error)
@@ -325,7 +321,19 @@ type BlockPuller interface {
 }
 
 type consenter struct {
-    queue *blockQueue	
+    queue BlockQueue
+}
+
+type blockQueue struct {
+     Queue []*pb.Block
+     mu    sync.RWMutex
+}
+
+type BlockQueue interface {
+     Enqueue(tx *pb.Block) error
+     Dequeue() (tx *pb.Block, error)
+     Peek() (tx *pb.Block, error)
+     Size() uint64
 }
 
 type Consenter interface {
@@ -340,17 +348,7 @@ type Consenter interface {
 
 ```
 
-## Block Queue
-```go
-
-```
-
-## Validator
-```go
-
-```
-
-## Query Service
+## (7) Query Service
 ```go
 type transactionService struct {
      stateDB      StateDB
@@ -368,51 +366,95 @@ type QueryService interface {
      GetUsers(query *pb.UserQuery) *pb.Users
 }
 ```
+
+## (8) Validator and Committer 
+```go
+type ValidatorAndCommitter struct {
+     blockQueue        BlockQueue
+     validator         Validator
+     stateDB           StateDB
+	 provenanceDB      ProvenanceDB
+	 blockStore        BlockStore
+	 merkleTreeBuilder MerkleTreeBuilder
+}
+
+type validator struct {
+     dependencyGraph DependencyGraph
+	 stateDB         StateDB
+}
+
+type Validator interface {
+     ConstructDependencyGraph(block *pb.Block)
+     ValidTransactionWrites(txs []*pb.Transaction) ([]*Writes, error)
+}
+```
+
 ## StateDB
 ```go
+type stateDB sturct {
+     db *leveldb
+}
 
+type StateDB interface {
+     Get(key string) ([]byte, error)
+	 GetVersion(key string) (version, error)
+	 WriteBatch(batch *leveldb.Batch, sync bool) error
+}
 ```
 
 ## Provenance DB
 ```go
+type provenanceDB sturct {
+     db *leveldb
+}
 
+type ProvenanceDB interface {
+     GetHistory(key string, option pb.HistoryQuery) ([]byte, error)
+     GetProof(query *pb.ProofQuery) (*pb.Proof, error)
+     GetMerkleRoot() *pb.Digest
+	 PutMerkleTree(tree MerkleTree) error
+	 WriteBatch(batch *leveldb.Batch, sync bool) error
+}
 ```
 
 ## Block Store
 ```go
+type blockStore sturct {
+     fileBasedStore FileStore
+}
 
-```
-
-## Committer
-```go
-
+type BlockStore interface {
+     AddBlock(block *pb.Block) error
+	 GetBlock(blockNumber uint64) (*pb.Block, error)
+	 GetTx(txID string) (*pb.Envelope, error)
+}
 ```
 
 ## Block Merkle Tree Builder
 ```go
-type MerkleTree interface {
+type merkleTree struct {
+    root  *treeNode
+    leafs []*treeNode
+    mu    *sync.RWMutex
+}
+type treeNode struct {
+    data   *Content
+    left   *treeNode
+    right  *treeNode
+    parent *treeNode
+}
+
+type merkleTree struct {
+    tree  []*treeNode
+    leafs []*treeNode
+}
+
+type MerkleTreeBuilder interface {
     AddContent(content *Content)
     GetSize() uint64
     GetRoot(size uint64) (Hash, error)
     GetContent(index uint64) (*Content, error)
     GetAllContent() []*Content
     GetProof(size, index uint64) ([]Hash, error)
-}
-
-type merkleTree struct {
-    root *treeNode
-    leafs []*treeNode
-    lock *sync.RWMutex
-}
-type treeNode struct {
-    data *Content
-    left *treeNode
-    right *treeNode
-    parent *treeNode
-}
-
-type merkleTree struct {
-    tree []*treeNode
-    leafs []*treeNode	
 }
 ```
