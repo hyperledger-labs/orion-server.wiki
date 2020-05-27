@@ -18,7 +18,7 @@ type QueryService interface {
      GetTx(txID *pb.TxID) returns (Envelope)
      GetBlock(blkNum *pb.BlockNumber) *pb.Block
      GetUsers(query *pb.UserQuery) *pb.Users
-     GetCurrentBlockHeight() *pb.BlockNumber
+     GetBlockHeight() *pb.BlockNumber
 }
 ```
 
@@ -26,6 +26,7 @@ type QueryService interface {
 ```go
 type stateDB sturct {
      db *leveldb
+     mu sync.RWMutex
 }
 
 type StateDBQueries interface {
@@ -37,6 +38,7 @@ type StateDBQueries interface {
 ```go
 type provenanceDB sturct {
      db *leveldb
+     mu sync.RWMutex
 }
 
 type ProvenanceDBQuerier interface {
@@ -50,11 +52,12 @@ type ProvenanceDBQuerier interface {
 ```go
 type blockStore sturct {
      fileBasedStore FileStore
+     mu sync.RWMutex
 }
 
 type BlockStoreQuerier interface {
      GetBlock(blockNumber uint64) (*pb.Block, error)
      GetTx(txID string) (*pb.Envelope, error)
-     GetCurrentBlockHeight() (*pb.BlockNumber, error)
+     GetBlockHeight() (*pb.BlockNumber, error)
 }
 ```

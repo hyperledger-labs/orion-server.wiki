@@ -27,6 +27,7 @@ service Query {
     rpc GetTx(TxQuery) returns (Envelope)
     rpc GetBlock(BlockQuery) returns (Block)
     rpc GetUsers(UserQuery) returns(UserSet)
+    rpc GetBlockHeight() returns(BlockNumber)
 }
 
 service Transaction {

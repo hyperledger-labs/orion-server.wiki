@@ -3,7 +3,7 @@
 Client SDK expose multiple APIs
 
 Connection to Blockchain DB done by using ```Open()``` API, exposed by Client SDK as well.
-New database creation API ```Create()``` creates new database and connects to it.
+
 ```go
 // Open opens an existing db associated with the dbName
 // DBOptions may specify:
@@ -12,9 +12,6 @@ New database creation API ```Create()``` creates new database and connects to it
 // 2. Number of responses should be collected by Client SDK during Commit() call
 //    to return success to Client
 func Open(dbName string, options DBOptions) (DB, error)
-
-// Creates create a new database using the given dbName
-func Create(dbName string, options DBOptions) (DB, error)
 ```
 Part of ```DBOptions``` are client Certificate and Private key, that will be used to sign transactions, authenticate communication with server and so on. The idea to provide private key during db connection is to store it as part of SDK connect data and this way SDK will hide all cryptography from user application.  
 
