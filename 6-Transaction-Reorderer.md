@@ -1,6 +1,6 @@
-## Transaction Batch Selector
+## Transaction Reorderer
 ```go
-type transactionBatchSelector struct {
+type transactionReorderer struct {
      txQueue          TransactionQueue
      dependencyGraph  DependencyGraph
      treeBuilder      TxMerkelTreeBuilder
@@ -26,12 +26,12 @@ type DependencyGraph interface {
 	 GetTransactionsFromLevel(level int) []*pb.Transaction
 }
 
-type nextTxBatchQueue struct {
+type reorderedTransactionQueue struct {
      queue [][BLOCK_SIZE]*pb.Transaction
      mu    sync.RWMutex
 }
 
-type NextTxBatchQueue interface {
+type ReorderedTransactionQueue interface {
      Enqueue(txs []*pb.Transaction) error
      Dequeue() (txs []*pb.Transaction, error)
      Size() uint64
