@@ -27,13 +27,14 @@ type DependencyGraph interface {
 }
 
 type reorderedTransactionQueue struct {
-     queue [][BLOCK_SIZE]*pb.Transaction
-     mu    sync.RWMutex
+     queue      [][]*pb.Transaction
+     merkleRoot []*pb.MerkleRoot
+     mu         sync.RWMutex
 }
 
 type ReorderedTransactionQueue interface {
-     Enqueue(txs []*pb.Transaction) error
-     Dequeue() (txs []*pb.Transaction, error)
+     Enqueue(txs []*pb.Transaction, merkleRoot *pb.MerkleRoot) error
+     Dequeue() (txs []*pb.Transaction, *pb.MerkleRoot, error)
      Size() uint64
 }
 ```
