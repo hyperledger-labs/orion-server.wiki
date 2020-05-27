@@ -1,55 +1,72 @@
 Communication between SDK Client and server done over gRPC service, using two sides TLS encryption.
 
-Server expose 4 sets of APIs to SDK
-- Transaction API
-- Database access API for RSets
-- Provenance data access API 
-- Admin API
-- Tx responses access API
+Server expose 2 sets of APIs to SDK
+- Query service - ```service Query {...}``` in following listing
+- Transaction submit service - ```service Transaction {...}``` 
 
-#### Transaction API
+Query service provied several types of queries for different purposes.
+- For transaction execution ```Get()```.
+- For provenance and data integrity, methods to get historical data - ```GetHistory()``` and methods to 
+check data integrity - ```GetProof()``` and ```GetMerkleRoot()``` provided.
+  - To understand how proofs generated and validated, see [Transaction Poofs](Transaction-Proofs) 
+- Ledger data access ```GetTx()``` and ```GetBlock()```.
+- DB users query ```GetUsers()```.
+
+All query method messages start with ```message QueryHeader{}```, that contains ```user```, ```dbname``` and query ```signature```.
+
+Transaction method only expose ```SubmitTransaction()``` method.
+- There is no more specific methods for user management, they are part of transaction RWSets, see [Client SDK APIs](Client-SDK-APIs), ```TxContext``` section.
+
 ```proto
-message Envelope{}
-message Block{}
-message Response{}
-message Envelopes {
-    repeated Envelope envelopes = 1,
+service Query {
+    // Executed by 
+    rpc Get(DataQuery) returns (Value)
+    rpc GetHistory(HistoryQuery) returns (stream HistoryDataSet)
+    rpc GetProof(ProofQuery) returns (Proof)
+    rpc GetMerkleRoot(MerkleRootQuery) returns (Digest)
+    rpc GetTx(TxQuery) returns (Envelope)
+    rpc GetBlock(BlockQuery) returns (Block)
+    rpc GetUsers(UserQuery) returns(UserSet)
 }
+
 service Transaction {
-    // Used to submit newly tx to server for validation/commit
-    rpc SubmitTx(stream Envelope) returns (stream Response)
-    // Used to retrieve transaction content from ledger by id
-    rpc GetTx(bytes) returns (Envelope)
-    //Used to retrieve all block tx
-    rpc GetBlock(uint64) returns (Envelopes)
+    rpc SubmitTransaction(stream Envelope) returns (stream Response)
 }
-```
 
-#### Database access API for RSets
-```proto
-message Version {
-    uint64 block = 1,
-    uint64 position = 2
+message QueryHeader {
+    User   user      = 1,
+    bytes  signature = 2,
+    string dbName    = 3,
 }
+
+message DataQuery {
+    QueryHeader header = 1,
+    string key         = 2,
+}
+
 message Value {
-    bytes value = 1,
-    Version version = 2
+    bytes   value   = 1,
+    Version version = 2,
 }
-// Used to read data from DB both for RSet creation and Get operation
-// Returns {key, value, version}
-service Data {
-    rpc Get(string) returns (Value)
+
+message Version {
+    uint64 block_num = 1,
+    uint64 tx_num    = 2,
 }
-```
 
-#### Provenance data access API
+message HistoryQuery {
+    QueryHeader header   = 1,
+    string    key        = 2,
+    Timestamp start_time = 3,
+    Timestamp end_time   = 4,
+    string    user_id    = 5,
+    uint64    page_size  = 6,
+}
 
-This API consists from two parts - accessing historical data and providing cryptographic proofs for data related transactions
+message HistoryDataSet{
+    repeated HistoricalData historydata = 2;
+}
 
-*Historical data*
-
-Historical data queries returns changes of database values over time. Basic data structure for specific key packed in following proto message
-```proto
 message HistoricalData {
     // DB key
     string key = 1,
@@ -68,111 +85,77 @@ message HistoricalData {
     // Is this tx deleted this key
     bool isDelete = 8
 }
-``` 
-This data structure used in all historical data access calls
-```proto
-message HistoryQuery {
-    string key = 1,
-    Timestamp starttime = 2,
-    Timestamp endtime = 3
-}
-message ClientHistoryQuery {
-    bytes clientId = 1,
-    Timestamp starttime = 2,
-    Timestamp endtime = 3
-}
-message HistoryDataSet{
-    repeated HistoryData historydata = 1
+
+message MerkleRootQuery {
+    QueryHeader header = 1,
 }
 
-service Provenance {
-    // To iterate over history values for given key
-    // Used to implement GetHistoricalIterator operation
-    // Used to implement GetValueAtTime operation, then starttime and endtime in query are equal
-    // Returns stream of HistoryData    
-    rpc getHistory(HistoryQuery) returns (HistoryDataSet)
-
-    // To iterate over history of modifications done by specific client
-    // Used to implement GetKeysModifiedByClientOverTime operation
-    // Returns stream of HistoryData    
-    rpc getHistoryForClient(ClientHistoryQuery) returns (HistoryDataSet)
+message ProofQuery {
+    QueryHeader header = 1,
+    string txID        = 2,
 }
-```
-*Transaction proof data*
 
-To understand how proofs generated and validated, see [Transaction Poofs](Transaction-Proofs) 
-```proto
 message Proof {
-    // Path to tx inside blocks merkle tree 
-    repeated bytes blockpath = 1;
-    // Path to block inside dynamic ledger merkle treee 
-    repeated bytes ledgerpath = 2;
+    // Path to tx inside blocks merkle tree
+    repeated bytes blockpath = 1,
+    // Path to block inside dynamic ledger merkle tree
+    repeated bytes ledgerpath = 2,
     // Transaction signatures
-    repeated bytes txsignatures = 3;
+    repeated bytes txsignatures = 3,
     // Block signatures
-    repeated bytes blocksignatures = 4;
-} 
+    repeated bytes blocksignatures = 4
+}
+
 message Digest {
     // Ledger merkle tree root
-    bytes root = 1,
+    bytes root_hash = 1,
     // Ledger height
     uint64 height = 2
 }
-message Empty {}
 
-
-service DataIntegriry {
-    // Return Proof (hashes, signatures) to validate Tx again Merkle tree, for given ledger height
-    rpc GetProof(Digest) returns (Proof)
-    // Return current Merkle tree root and ledger height
-    rpc GetRoot(Empty) returns (Digest)
+message TxQuery {
+    QueryHeader header = 1,
+    string txID        = 2,
 }
-``` 
 
-**Admin API**
+message BlockQuery {
+    QueryHeader header  = 1,
+    uint64 block_number = 2,
+}
 
-This server API invoked by Client SDK *Admin API*, to manage users on BlockchainDB.
-Each server node should keep full list of DB users, including their id, role(s) and certificates, but not private keys.
+message Block {
+    BlockHeader header = 1,
+    repeated Envelope envelopes = 2,
+    TxMerkleTree tx_merkle_tree = 3
+}
 
-User data used during multiple stages in transaction flow:
-- Before early transaction reordering, to check transaction validity (are user roles sufficient to execute transaction) and this way fail tx early, before forming block. 
-- During validation/commit phase in each db node.
+message Envelope {
+}
 
-To make sure all admin commands replicated to all nodes in same order, we will add those commands to ledger block,
-but not to tx merkle tree. Upon block receiving from consensus, all admin updates will be executed after all transactions validation/commit. Actually, as it already mentioned in [Client SDK APIs](Client-SDK-APIs) document, only one such configuration change can be in one block,
-this way such call cause to Sequencer to cut the block.
-```proto
-message Empty {}
-message Response {}
+message Response {
+}
+
+message UserQuery {
+    QueryHeader header = 1,
+    repeated string user_ids = 2,
+    string role = 3,
+}
+
 message User {
-    bytes userId = 1,
-    bytes userCetificate = 2,
+    bytes userID = 1,
+    bytes user_cetificate = 2,
     repeated string roles = 3
 }
-message Users {
+
+message UserSet {
     repeated User users = 1
 }
-
-service UserManagment {
-    // Get specific user
-    rpc GetUser(bytes) returns (User)
-    // Get all users in DB
-    rpc GetUsers(Empty) returns(Users)
-    // Add new user to DB
-    // User data send inside User object
-    rpc AddUser(User) returns (Response)
-    // Modify existing user in DB
-    // User data send inside User object
-    rpc UpdateUser(User) returns (Response)
-// Remove existing user
-    rpc DeleteUser(bytes) returns (Response)
-} 
 ```
+
 **Tx Response API**
 
-Each client SDK can register to tx responses for each transaction on multiple server nodes.
-To do that, it calls responses service on node with tx id and will get response once server finished to commit tx, including status and servser signature.
-This API can be used to request responses for old transactions as well.
+Each client SDK can register to tx responses for each transaction on multiple server nodes, not only on node ```SubmitTransaction()``` invoked.
+This API can be used to request responses for old transactions async, in parallel to ```GetTx()``` sync method. 
 ```proto
 message Response {
     bytes txid = 1,
@@ -180,6 +163,6 @@ message Response {
     bytes signature = 3
 }
 service TxResponse {
-    rpc GetTxResponse(stream bytes) returns (stream Response)
+    rpc GetTxResponse(TxQuery) returns (stream Response)
 } 
 ``` 
