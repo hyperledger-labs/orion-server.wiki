@@ -4,14 +4,14 @@ type ValidatorAndCommitter struct {
      blockQueue        BlockQueue
      validator         Validator
      stateDB           StateDB
-	 provenanceDB      ProvenanceDB
-	 blockStore        BlockStore
-	 merkleTreeBuilder MerkleTreeBuilder
+     provenanceDB      ProvenanceDB
+     blockStore        BlockStore
+     merkleTreeBuilder MerkleTreeBuilder
 }
 
 type validator struct {
      dependencyGraph DependencyGraph
-	 stateDB         StateDB
+     stateDB         StateDB
 }
 
 type Validator interface {
@@ -24,6 +24,7 @@ type Validator interface {
 ```go
 type stateDB sturct {
      db *leveldb
+     mu sync.RWMutex
 }
 
 type StateDB interface {
@@ -36,6 +37,7 @@ type StateDB interface {
 ```go
 type provenanceDB sturct {
      db *leveldb
+     mu sync.RWMutex
 }
 
 type ProvenanceDB interface {
@@ -48,6 +50,7 @@ type ProvenanceDB interface {
 ```go
 type blockStore sturct {
      fileBasedStore FileStore
+     mu sync.RWMutex
 }
 
 type BlockStore interface {
