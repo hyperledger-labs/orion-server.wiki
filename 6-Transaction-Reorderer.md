@@ -23,7 +23,7 @@ type DependencyGraph interface {
      AddTransaction(txs []*pb.Transaction) error
      RemoveTransactions(txs []*pb.Transaction) error
      TopologicalSort() []*pb.Transaction
-	 GetTransactionsFromLevel(level int) []*pb.Transaction
+     GetTransactionsFromLevel(level int) []*pb.Transaction
 }
 
 type reorderedTransactionQueue struct {
