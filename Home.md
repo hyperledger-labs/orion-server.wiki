@@ -9,7 +9,9 @@ This Wiki contains the design of a blockchain database.
   4. submission of the transaction envelope to the `TransactionService` 
 
   As part of a query within a transaction or outside a transaction, the SDK takes care of calling the `QueryService` to execute the query. Note that SDK adds the user's signature in both transaction envelope and query message.
-- [(2) APIs exposed by the server](2-Server-APIs): The server would run a gRPC server with two services: (1) `QueryService`; (2) `TransactionService`. The query service is responsible for executing read-only queries submitted by the client SDK. The transaction service is responsible for receiving the signed transaction envelope and adding it to a transaction queue.
+- [(2) APIs exposed by the server](2-Server-APIs): The server would run a gRPC server with two services: 
+  1. `QueryService` -- is responsible for executing read-only queries submitted by the client SDK.
+  2. `TransactionService` -- is responsible for receiving the signed transaction envelope and adding it to a transaction queue.
 - [(3) Query Service](3-Query-Service): The query service exposes APIs that can help in reading data from the stateDB, provenanceDB, and block store.
 - [(4) Crypto Provider & Membership Manager](4-Crypto-Provider): The crypto provider is responsible for verifying the signature on the transaction envelope and query message.
 - [(5) Transaction Service](5-Transaction-Service): The transaction service is responsible for receiving the transaction envelope, verifying the authenticity of the sender, and adding the transaction to the transaction queue.
