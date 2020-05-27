@@ -10,3 +10,7 @@ This Wiki contains design of a blockchain database.
 - [(6) Next Transaction Batch Selector](6-Next-Transaction-Batch-Selector): The next transaction batch selector is responsible for dequeuing transactions from the transaction queue, constructing the dependency graph, reordering the transactions, and selecting the next batch of transactions for the block. It adds the next batch of transactions into Next Transaction Batch queue.
 - [(7) Block Creation and Replication](7-Block-Creation-And-Replication): The block creator is responsible for retrieving the next transaction batch and performing the consensus to create a block. Once the block is created, the creator would add the block to the block queue.
 - [(8) Validator And Committer](8-Validator-And-Committer): The validator is responsible for retrieving the next block from the block queue, validating the transaction to identify serializability conflicts, and committing the block, valid write sets, provenance data, and merkle proofs.
+
+- Transaction structure and flow, see [Transaction](Transaction) document
+- Transaction proof in details, see [Transaction Proofs](Transaction-Proofs)
+- For different next transaction batch selection algorithms, see [Transaction Serialization](Transaction-Serialization)
