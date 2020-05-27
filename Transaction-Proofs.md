@@ -25,6 +25,8 @@ The data in tuple used to create cryptographic proof:
 
 **Final remark** - because we need ledger Merkle tree root for validations, we can return it, along with ledger height, as response to commit
 
+For Merkle tree example API [Merkle Tree Builder](Merkle-Tree-Builder)
+
 #### Example how to validate all changes to marble
 Based on [Marbles](example/marbles.go) example
 
