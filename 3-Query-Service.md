@@ -2,9 +2,10 @@
 ```go
 // queryService implements the QueryService RPC
 type queryService struct {
-     stateDB      StateDBQuerier
-     provenanceDB ProvenanceDBQuerier
-     blockStore   BlockStoreQuerier
+     membershipManager MembershipManager
+     stateDB           StateDBQuerier
+     provenanceDB      ProvenanceDBQuerier
+     blockStore        BlockStoreQuerier
 }
 
 // QueryService is generated from service interface. This would be
