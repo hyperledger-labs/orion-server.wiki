@@ -2,7 +2,7 @@ This Wiki contains the design of a blockchain database.
 
 ![Components](components.png)
 
-- [(1) APIs exposed to clients](1-Client-SDK): The SDK exposes both query and transaction APIs to the user for the application development. Further, it also exposes APIs to create users and manage users. As part of transaction execution, the SDK takes care of 
+- [(1) APIs exposed to clients by SDK](1-Client-SDK): The SDK exposes both query and transaction APIs to the user for the application development. Further, it also exposes APIs to create users and manage users. As part of transaction execution, the SDK takes care of 
   1. collection of the read-write set
   2. creation of a transaction envelope
   3. addition of the user's signature
