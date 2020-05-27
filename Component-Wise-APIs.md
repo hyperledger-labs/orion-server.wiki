@@ -12,7 +12,7 @@
 func Open(dbName string, options DBOptions) (DB, error)
 
 // Creates create a new database using the given dbName
-func Create(dbName string, DBOptions) (DB, error)
+func Create(dbName string, options DBOptions) (DB, error)
 
 // DB provides APIs to begin a transaction context, to perform provenance queries, and close the db connection.
 type DB interface {
