@@ -2,57 +2,21 @@
 
 Client SDK expose multiple APIs
 
-First, it exposes multiple query APIs: data queries, provenance and integrity data queries and db user queries.
+Connection to Blockchain DB done by using ```Open()``` API, exposed by Client SDK as well.
+New database creation API ```Create()``` creates new database and connects to it.
 ```go
+// Open opens an existing db associated with the dbName
+// DBOptions may specify:
+// 1. Required transaction isolation level
+// 2. Number of servers used to read data
+// 2. Number of responses should be collected by Client SDK during Commit() call
+//    to return success to Client
+func Open(dbName string, options DBOptions) (DB, error)
 
-// DataQuerier provides API to query states from the DB
-type DataQuerier interface {
-    Get(key string) ([]byte, error)
-}
-
-// Provide access to historical data and dat integrity proofs
-type Provenance interface {
-    // GetValueAtTime returns the value of a key at a given time
-    GetValueAtTime(key string, date time.Time) (*HistoricalValue, error)
-    // GetHistoryIterator returns an iterator to iter over the historical
-    // value of a given key.
-    GetHistoryIterator(key string, opt QueryOption) (HistoryIterator, error)
-    // GetTxProof return a proof for a given txId so that the caller can
-    // validate the authenticity of the transaction.
-    GetTxProof(txId string) (*Proof, error)
-    // GetMerkleRoot returns the current block merkle root hash and the last committed
-    // block number
-    GetMerkleRoot() (*Digest, error)
-}
-
-type Digest struct {
-    rootHash []byte
-    blockNum uint64
-}
-type Proof struct {
-    // Path to tx inside block
-    blockpath []Hash
-    // Path to block inside dynamic ledger merkle tree combined with ledger merkle list
-    ledgerpath []Hash
-    // tx signatures
-    txsignature []Signature
-    // block signature
-    blocksignature []Signature
-}
-
-type HistoryIterator interface {
-    Next() (*HistoricalValue, error)
-    Close()
-}
-
-// Access db user data 
-type UserQuerier interface {
-    // GetUsers returns all users in the DB
-    GetUsers() []User
-    // GetUsersForRole returns all users in the DB with a given role
-    GetUsersForRole(role Role) []User
-}
+// Creates create a new database using the given dbName
+func Create(dbName string, options DBOptions) (DB, error)
 ```
+Part of ```DBOptions``` are client Certificate and Private key, that will be used to sign transactions, authenticate communication with server and so on. The idea to provide private key during db connection is to store it as part of SDK connect data and this way SDK will hide all cryptography from user application.  
 
 Query APIs mentioned above are part of DB interface. In addition to queries, DB interface contains method to initialize transactions - ```Begin()```
 ```go
@@ -115,22 +79,58 @@ type User interface {
 }
 
 ```
-Connection to Blockchain DB done by using ```Open()``` API, exposed by Client SDK as well.
-New database creation API ```Create()``` creates new database and connects to it.
+
+Client SDK exposes multiple query APIs: data queries, provenance and integrity data queries and db user queries.
 ```go
-// Open opens an existing db associated with the dbName
-// DBOptions may specify:
-// 1. Required transaction isolation level
-// 2. Number of servers used to read data
-// 2. Number of responses should be collected by Client SDK during Commit() call
-//    to return success to Client
-func Open(dbName string, options DBOptions) (DB, error)
 
-// Creates create a new database using the given dbName
-func Create(dbName string, options DBOptions) (DB, error)
+// DataQuerier provides API to query states from the DB
+type DataQuerier interface {
+    Get(key string) ([]byte, error)
+}
+
+// Provide access to historical data and dat integrity proofs
+type Provenance interface {
+    // GetValueAtTime returns the value of a key at a given time
+    GetValueAtTime(key string, date time.Time) (*HistoricalValue, error)
+    // GetHistoryIterator returns an iterator to iter over the historical
+    // value of a given key.
+    GetHistoryIterator(key string, opt QueryOption) (HistoryIterator, error)
+    // GetTxProof return a proof for a given txId so that the caller can
+    // validate the authenticity of the transaction.
+    GetTxProof(txId string) (*Proof, error)
+    // GetMerkleRoot returns the current block merkle root hash and the last committed
+    // block number
+    GetMerkleRoot() (*Digest, error)
+}
+
+type Digest struct {
+    rootHash []byte
+    blockNum uint64
+}
+type Proof struct {
+    // Path to tx inside block
+    blockpath []Hash
+    // Path to block inside dynamic ledger merkle tree combined with ledger merkle list
+    ledgerpath []Hash
+    // tx signatures
+    txsignature []Signature
+    // block signature
+    blocksignature []Signature
+}
+
+type HistoryIterator interface {
+    Next() (*HistoricalValue, error)
+    Close()
+}
+
+// Access db user data 
+type UserQuerier interface {
+    // GetUsers returns all users in the DB
+    GetUsers() []User
+    // GetUsersForRole returns all users in the DB with a given role
+    GetUsersForRole(role Role) []User
+}
 ```
-Part of ```DBOptions``` are client Certificate and Private key, that will be used to sign transactions, authenticate communication with server and so on. The idea to provide private key during db connection is to store it as part of SDK connect data and this way SDK will hide all cryptography from user application.  
-
 
 Collecting transaction responses not exposed to Client and there is no API for that. Policy how many responses to collect defined during ```Open()``` or ```Begin()``` calls and 
 Tx response structure described in [Server APIs](Server-APIs)
