@@ -106,3 +106,42 @@ Lets see how thing executed
 
 
 ![Ledger Merkle tree](LedgerMerkleTree.gif)
+
+### Basic Merkle Tree API
+
+```go
+// Tree defines basic merkle tree API
+// Leaf in tree are bytes array and serialization/deserialization is out of scope
+type Tree interface {
+	// Add single leaf to tree, usually used by dynamic (growing over time) tree
+	Add(leaf []byte) ([]byte, error)
+	// Build full tree from list of leaves, usually used for static tree, when all nodes already exist
+	Build(leafs [][]byte) ([]byte, error)
+	// GetSize returns current tree size
+	GetSize() uint64
+	// GetRoot return tree root hash for given tree size, then size is lower or equals to result of GetSize
+	// for any size that lower then GetSize, we need to do root recalculations
+	GetRoot(size uint64) ([]byte, error)
+	// GetLeaf return leaf with given index
+	GetLeaf(index uint64) ([]byte, error)
+	// GetAllLeaves returns all leaves in tree
+	GetAllLeaves() [][]byte
+	// GetProof return list of hashes (correct for given tree size) that represent path from leaf to tree root
+	// First Hash in list is leaf hash, last hash in list is tree root
+	GetProof(size, index uint64) ([]byte, error)
+}
+```
+Actually, time tree size means number of leaves in tree.
+
+### Proof API exposed to user by SDK
+As explained above, blockchain db contains two level of Merkle Trees - one stayic at block level and one dynamic tree of blocks 
+First, each commit to db returns Digest, contains current root of bocks tree and legder height, which is equals to tree size 
+```protobuf
+message Digest {
+  // Ledger merkle tree root
+  bytes root_hash = 1;
+  // Ledger height
+  uint64 height = 2;
+}
+```
+
