@@ -5,7 +5,7 @@ As mentioned in [Transaction](Transaction) document, during provenance data crea
 
 The data in tuple used to create cryptographic proof:
 - ```TxId``` used to validate that transaction is part of block identified by ```BlockNumber```
-  - We assume that transactions stored in block as Merkle Tree and based on this is is easy to generate cryptographic proof that transaction with current ```TxId``` is part of block
+  - We assume that transactions stored in block as Merkle Tree and based on this is easy to generate cryptographic proof transaction with current ```TxId``` is part of block
     - For example, to prove that ```Tx3``` is part of block Merkle tree with root B3.. , we need Tx3, its hash – 15.. and 78.. (hash of sibling transaction),  A2.. (sibling in Merkle tree), F5.. (sibling in Merkle tree).
 - In addition, like QLDB, we will build a continuously updating Merkle tree of ledger blocks     
   - This tree will be used to generate proof that block is part of ledger
@@ -151,6 +151,21 @@ message Proof {
   BlockHeader header = 1;
   repeated bytes block_proof = 2;
   repeated bytes ledger_proof = 3;
+}
+```
+It used in `Provenance` API:
+```go
+// Provenance access to historical data and data integrity proofs
+type Provenance interface {
+	// GetMerkleRoot returns the current block merkle root hash and the last committed
+	// block number
+	GetMerkleRoot() (*types.Digest, error)
+	// GetProof returns two paths imn Merkle tree - one for transaction in block and one for block in ledger
+	GetProof(txId []byte, height uint64) (*types.Proof, error)
+	// GetHistory return full history for given key in db
+	GetHistory(dbName, key string) ([]*types.HistoricalValue, error)
+	// GetTransaction returns transaction envelope by its id
+	GetTransaction(txId []byte) (*types.TransactionEnvelope, error)
 }
 ```
 
