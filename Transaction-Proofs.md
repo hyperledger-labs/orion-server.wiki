@@ -145,3 +145,12 @@ message Digest {
 }
 ```
 
+Upon proof request for transaction from user, transaction proof message returned
+```protobuf
+message Proof {
+  BlockHeader header = 1;
+  repeated bytes block_proof = 2;
+  repeated bytes ledger_proof = 3;
+}
+```
+
