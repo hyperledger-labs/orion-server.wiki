@@ -28,8 +28,27 @@ type DBConnector interface {
 
 If not mentioned otherwise, this document describes skip list based proofs for ledger consistency and integrity. For more detailed explanation, see 
 [Transaction-Proofs-Skiplist](Transaction-Proofs-Skiplist) 
-Type of cryptographic data integrity proofs,
-based on QLDB like two level Merkle tree - one tree is for transactions inside block and another tree is for all blocks in ledger, described in [Transaction-Proofs](Transaction-Proofs) 
 
+As mentioned in [Transaction](Transaction) document, during provenance data creation phase,
+```{Key, newValue, BlockTime, BlockNumber, TxTime, TxId, ClientId, IsDelete, IsOk}``` tuple stored as provenance data for each key in WSet.
 
-  
+`GetHistory` returns slice of history values based on data stored in provenance tuple
+
+```protobuf
+message HistoricalValue {
+  // DB key
+  string key = 1;
+  // Historical value
+  bytes value = 2;
+  // Client time for client who submitted transaction
+  google.protobuf.Timestamp txTime = 3;
+  // Sequencer time when block was created
+  google.protobuf.Timestamp blocktime = 4;
+  // Transaction that did the change
+  bytes txId = 5;
+  // Block number that holds changing tx
+  uint64 blocknumber = 6;
+  // Is this tx deleted this key
+  bool isDelete = 7;
+}
+```
