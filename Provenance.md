@@ -9,11 +9,17 @@ type Provenance interface {
 	// GetProof returns two paths imn Merkle tree - one for transaction in block and one for block in ledger
 	GetProof(txId []byte, height uint64) (*types.Proof, error)
 	// GetHistory return full history for given key in db
-	GetHistory(dbName, key string) ([]*types.HistoricalValue, error)
+	GetHistory(dbName, key string) (HistoryIterator, error)
 	// GetTransaction returns transaction envelope by its id
 	GetTransaction(txId []byte) (*types.TransactionEnvelope, error)
 }
+
+type HistoryIterator interface {
+	Next() (*api.HistoricalData, error)
+	Close()
+}
 ```
+
 
 As we can see here, the API is Blockchain DB installation level API, not single DB level API and it exposed by `DBConnector`
 
