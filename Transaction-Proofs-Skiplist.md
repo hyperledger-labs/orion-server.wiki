@@ -17,7 +17,7 @@ First part is easy and described many times in blockchain related literature:
 Second part is tricky one. Naive implementation is to return all blocks hashes from genesis block to block we want to validate,
 given user already keep genesis block locally. Size of proof is O(N), not acceptable for big ledgers.
 
-Another option discussed in [Transactions Proof](Transaction-Proofs) page and require dynamic Merkle tree. Size of proof is O(N),
+Another option discussed in [Transactions Proof](Transaction-Proofs) page and require dynamic Merkle tree. Size of proof is O(log(N)),
 but it computational or space ineffective. 
 
 Here we discuss third implementation, that provides proof of O(N) size and computation and space effective.
