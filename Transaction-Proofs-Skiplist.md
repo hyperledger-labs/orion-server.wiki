@@ -20,7 +20,7 @@ given user already keep genesis block locally. Size of proof is O(N), not accept
 Another option discussed in [Transactions Proof](Transaction-Proofs) page and require dynamic Merkle tree. Size of proof is O(log(N)),
 but it computational or space ineffective. 
 
-Here we discuss third implementation, that provides proof of O(N) size and computation and space effective.
+Here we discuss third implementation, that provides proof of O(log(N)) size and computation and space effective.
 
 If <img src="https://render.githubusercontent.com/render/math?math=BlockIndex \mod 2^{i} = 0">, block header, in addition to previous block hash, should contain `BlockIndex -  should contain hash of <img src="https://render.githubusercontent.com/render/math?math=BlockIndex - 2^{i}"> block, see example below:
 ![Block Skip List](BlockSkipList.png)  
