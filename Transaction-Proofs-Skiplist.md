@@ -25,25 +25,41 @@ If <img src="https://render.githubusercontent.com/render/math?math=BlockIndex \m
 ![Block Skip List](BlockSkipList.png)  
 Worth mentioning, that block with index <img src="https://render.githubusercontent.com/render/math?math=2^{i}"> will contain _i_ hashes in its header. 
 
-Validation algorithm just finds the shortest path from block _i_ to the genesis block, returning `BlockHeader` for each block in the path. 
-- Let's mark blocks in the picture as 0,1,2,3,4
+Validation algorithm just finds the shortest path from last block in ledger to block _i_ and from block _i_ to the genesis block, returning `BlockHeader` for each block in the path. 
+- Let's mark blocks in the picture as 0,1,...,7,8
 - To validate block 3
-  - Block 3 contains only one hash, of block 2, so we add the header of block 2 to proof.
-  - Block 2 contains two hashes, block 1 and block 0, so we add block 0 hash
-  - We done because block 0 is the genesis block
+  - First we build path from last block to 3
+    - Adding header of last block, 8
+    - 8 has 4 hashes, one of them to block 4, so adding 4's header
+    - 4 has access to 3, we will add 3's header as well, for consistency
+  - Nest stage is find path to genesis
+    - Block 3 contains only one hash, of block 2, so we add the header of block 2
+    - Block 2 contains two hashes, block 1 and block 0, so we add block 0 hash
+  - As result, we have (8, 4, 3, 2, 0)
+  - Now lets reverse it, because it is easier to validate hashes for genesis 
 
+Please note that algorithm above allows to build proofs from multiple blocks
+in one operation. For example, proof form blocks 3 and 5 will include (8, 6, 5, 4, 3, 2, 0)
+
+From two algorithms above, we derive 2 types of proofs we need
+- One to prove that transaction is part of blocks merkle tree
+- Another is to prove that block(s) is/are part of ledger
 Full transaction proof structure will be as follows:
 ```protobuf
-message Proof {
+message TxProof {
   BlockHeader header = 1;
-  repeated BlockHeader block_proof = 2;
-  repeated bytes ledger_proof = 3;
+  repeated bytes path = 2;
+}
+
+message BlockProof {
+  uint64 block_number = 1;
+  repeated BlockHeader path = 2;
 }
 ```
 
 #### How to prove transaction existence
 
-After accepting `types.Proof`, first we fetch transaction and validate its signature:
+First we fetch transaction and validate its signature:
 ```go
 func validateTxSignature(txBytes, signature []byte) (bool, error) {
 	verifier, err := ...
@@ -61,33 +77,36 @@ func validateTxSignature(txBytes, signature []byte) (bool, error) {
 The next step is to validate transaction existence in block Merkel Tree
 
 ```go
-func validateTransactionProofInBlock(proof *types.Proof, txBytes []byte) (bool, error){
+func validateTransactionProofInBlock(proof *types.TxProof, txBytes []byte) (bool, error){
 	digest := sha256.New()
 	_, err := digest.Write(txBytes)
 	if err != nil {
 		return false, err
 	}
 	currHash := digest.Sum(nil)
-	for _, treeHash := range proof.GetBlockProof() {
+	for _, treeHash := range proof.GetPath() {
 		currHash = CatHashes(currHash, treeHash)
 	}
 	return bytes.Equal(currHash, proof.Header.MerkleTreeRoot), nil
 }
 ```
 
-At last step, we validate hash path from block to genesis in skip list:
+At last step, we validate hash path last block to block in question and from it to genesis in skip list:
 
 ```go
-func validateBlockProofInLedger(proof *types.Proof) (bool, error) {
-	for i := 0; i < len(proof.LedgerProof) - 1; i++ {
-		blockHash, err := calculateBlockHashFromHeader(proof.LedgerProof[i])
+validateBlocksProofInLedger(blocksProof.GetPath())
+
+func validateBlocksProofInLedger(path []*types.BlockHeader) (bool, error) {
+	for i := 0; i < len(path) - 1; i++ {
+		blockHash, err := calculateBlockHashFromHeader(path[i])
 		if err != nil {
 			return false, fmt.Errorf("can't calculate block hash: %v", err)
 		}
-		if !findHashInHeader(blockHash, proof.LedgerProof[i+1]) {
+		if !findHashInHeader(blockHash, path[i+1]) {
 			return false, fmt.Errorf("hash not found: %v", err)
 		}
 	}
 	return true, nil
 }
-```   
+``` 
+  
