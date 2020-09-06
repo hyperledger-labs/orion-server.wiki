@@ -22,7 +22,7 @@ but it computational or space ineffective.
 
 Here we discuss third implementation, that provides proof of O(log(N)) size and computation and space effective.
 
-If <img src="https://render.githubusercontent.com/render/math?math=BlockIndex \mod 2^{i} = 0">, block header, in addition to previous block hash, should contain `BlockIndex -  should contain hash of <img src="https://render.githubusercontent.com/render/math?math=BlockIndex - 2^{i}"> block, see example below:
+If <img src="https://render.githubusercontent.com/render/math?math=BlockIndex \mod 2^{i} = 0">, block header, in addition to previous block hash, should contain hash of <img src="https://render.githubusercontent.com/render/math?math=BlockIndex - 2^{i}"> block, see example below:
 ![Block Skip List](BlockSkipList.png)  
 Worth mentioning, that block with index <img src="https://render.githubusercontent.com/render/math?math=2^{i}"> will contain _i_ hashes in its header. 
 
@@ -42,3 +42,53 @@ message Proof {
 }
 ```
 
+#### How to prove transaction existence
+
+After accepting `types.Proof`, first we fatch transaction and validate its signature:
+```go
+func validateTxSignature(txBytes, signature []byte) (bool, error) {
+	verifier, err := ...
+	if err != nil {
+		return false, nil
+	}
+	err = verifier.Verify(txBytes, signature)
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+```
+
+Next step is to validate transaction existence in block merkle tree
+
+```go
+func validateTransactionProofInBlock(proof *types.Proof, txBytes []byte) (bool, error){
+	digest := sha256.New()
+	_, err := digest.Write(txBytes)
+	if err != nil {
+		return false, err
+	}
+	currHash := digest.Sum(nil)
+	for _, treeHash := range proof.GetBlockProof() {
+		currHash = CatHashes(currHash, treeHash)
+	}
+	return bytes.Equal(currHash, proof.Header.MerkleTreeRoot), nil
+}
+```
+
+At last step, we validate hash path from block to genesis in skip list:
+
+```go
+func validateBlockProofInLedger(proof *types.Proof) (bool, error) {
+	for i := 0; i < len(proof.LedgerProof) - 1; i++ {
+		blockHash, err := calculateBlockHashFromHeader(proof.LedgerProof[i])
+		if err != nil {
+			return false, fmt.Errorf("can't calculate block hash: %v", err)
+		}
+		if !findHashInHeader(blockHash, proof.LedgerProof[i+1]) {
+			return false, fmt.Errorf("hash not found: %v", err)
+		}
+	}
+	return true, nil
+}
+```   

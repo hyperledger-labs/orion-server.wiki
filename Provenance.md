@@ -46,15 +46,23 @@ message HistoricalValue {
   string key = 1;
   // Historical value
   bytes value = 2;
-  // Client time for client who submitted transaction
-  google.protobuf.Timestamp txTime = 3;
   // Sequencer time when block was created
-  google.protobuf.Timestamp blocktime = 4;
+  google.protobuf.Timestamp blocktime = 3;
   // Transaction that did the change
-  bytes txId = 5;
+  bytes txId = 4;
   // Block number that holds changing tx
-  uint64 blocknumber = 6;
+  uint64 blocknumber = 5;
   // Is this tx deleted this key
-  bool isDelete = 7;
+  bool isDelete = 6;
 }
 ```
+
+#### Access to provenance data
+
+For now, we go with the simplest approach - if user now have read access to given key, it can access its historical data as well, even if it didn't has 
+access to this key in past.
+
+#### Transaction time
+
+To eliminate difference between client clocks, Transaction time set to be equal to block time. We need to add time to block header.
+
