@@ -6,8 +6,9 @@ that provide cryptographic proof of transaction existence in ledger.
 ```go
 // Provenance access to historical data and data integrity proofs
 type Provenance interface {
-	// GetProof returns two paths imn Merkle tree - one for transaction in block and one for block in ledger
-	GetProof(txId []byte, height uint64) (*types.Proof, error)
+	// GetProof returns two proofs - one proves that tx with give id is part of blocks merkle tree (path to root) 
+	// and another shortest path in skip list from block that contains transaction to genesis block
+	GetProof(txId []byte) (*types.Proof, error)
 	// GetHistory return full history for given key in db
 	GetHistory(dbName, key string) (HistoryIterator, error)
 	// GetTransaction returns transaction envelope by its id
@@ -20,6 +21,15 @@ type HistoryIterator interface {
 }
 ```
 
+```protobuf
+message Proof {
+  BlockHeader header = 1;
+  repeated BlockHeader block_proof = 2;
+  repeated bytes ledger_proof = 3;
+}
+```
+`GetHistory` API provides all values of specific keys over time, including references to transactions that change this key. 
+It is possible form this data, using `GetProof` and `GetTransactions` API, to provide proof of change of specific key at specific time. 
 
 As we can see here, the API is Blockchain DB installation level API, not single DB level API and it exposed by `DBConnector`
 
