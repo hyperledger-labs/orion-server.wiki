@@ -76,16 +76,18 @@ message BlockProof {
   repeated BlockHeader path = 2;
 }
 ```
-Transaction and state proof contains block header and path in merkle tree/merkle-patricia tree in the block to tree root
+Transaction contains block header and path in merkle tree in the block to tree root
 ```protobuf
 message TxProof {
   BlockHeader header = 1;
   repeated bytes path = 2;
 }
-
+```
+State proof block header and path in merkle-patricia tree in the block to tree root
+```protobuf
 message StateProof {
   BlockHeader header = 1;
-  repeated bytes path = 2;
+  repeated Node path = 2;
 }
 ```
 
@@ -144,11 +146,12 @@ message HistoricalValue {
 #### World state - Patricia Merkle Trie
 As mentioned earlier, in addition to block existence proofs and transaction existence proofs, we need to prove db state at the specific time (block). For that we will build ethereum inspired 
 Patricia-Merkle trie for all `key->value` pairs that exist - db state tree.
+
+This tree is an optimized dictionary (radix) tree, that use hexadecimal `key` representation as path in tree.
+![Ethereum world state trie](worldstatetrie.png)
+
+Worth to mention that this tree should provide time travelling and only part of tree related to keys in tx wset actually stored with block, and the data in the old block can still be accessed normally.
 ![PatriciaMerkleTrie](PatriciaMerkleTrie.png) 
-
-This tree is an optimized dictionary (radix) tree, that use binary `key` representation as path in tree
-
-Worth to mention that this tree should provide time travelling and only part of tree related to keys in tx wset actually stored with block.
 
 ### Use cases - Asset transfer
 User wants to know whole asset history, specially asset transfers. 
