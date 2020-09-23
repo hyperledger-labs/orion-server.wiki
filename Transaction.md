@@ -111,7 +111,7 @@ Transaction structure inspired by Transaction envelop structure from Fabric.
 				    - key
 				    - is_delete
 				    - value
-```proto
+```protobuf
 syntax = "proto3";
 
 package transaction;

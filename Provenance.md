@@ -2,20 +2,20 @@
 
 Provenance API give user access to 
 - `key->value` history
-- raw transaction data (????)
 - block header data 
 - transaction existence in block proof
 - block(s) existence in ledger proof 
-- specific db `ley->value` existence at specific (block) time proof
+- specific db `key->value` existence at specific (block) time proof
 
 ```go
 // Provenance access to historical data and data integrity proofs
 type Provenance interface {
 	// GetTxProof returns proof that tx with give id is part of blocks merkle tree (path to root)
 	GetTxProof(txId []byte) (*types.TxProof, error)
-	// GetBlocksProof returns proof that each block in list of blocks connected to another
+	// GetBlocksProof returns proof that each block in list of blocks connected to another and to genesis
 	// by providing shortest path in skip list between blocks in list
-	GetBlocksProof(blocks []uint64) (*types.BlockProof, error)
+    // Please note that genesis block index (0) is not part of arguments - no need to pass same argument over nd over again
+	GetBlocksProof(blocks []uint64, ledgerheight uint64) (*types.BlockProof, error)
 	// GetHistory return full history for given key in db
 	GetHistory(dbName, key string) (HistoryIterator, error)
 	// GetTransaction returns transaction envelope by its id
@@ -27,7 +27,7 @@ type Provenance interface {
 	// GetLstBlockHeader returns block header of last known block in ledger
 	GetLastBlockHeader() (*types.BlockHeader, error)
 	// GetStateProof returns merkle-patricia trie path to given state in given block
-	GetStateProof(size uint64, db, key string, value []byte) ([][]byte, error)
+	GetStateProof(ledgerheight uint64, db, key string) ([][]byte, error)
 }
 
 type HistoryIterator interface {
@@ -194,3 +194,49 @@ access to this key in the past.
 #### Transaction time
 
 To eliminate difference between client clocks, Transaction time set to be equal to block time. We need to add time to block header.
+
+#### Trust assumption
+
+- Servers contain correct, non altered ledger.
+- No malicious servers, i.e. each server returns "honest" response for any claim
+  - Is block part of ledger? Block header is a claim.
+  - Is tx part of block? Block header and full tx content is a claim.
+  - Is particular state exist at a block X? 
+- There is possibility of MiTM attack, although I can't think about any scenario that server signed time anchored response can be pre-collected and used for attack
+- There are two different approach how server validate claims:
+  - Server response can replay with full proof, QLDB/Bitcoin/whatever ledger you want style and user validate this proof using its knowledge about system internals - Merkle trees, Radix trees, Skip lists, etc
+  - Response contains claim itself, time anchor in way of the latest ledger block and just simple "yes/no" answer   
+
+
+### REST API
+
+This is smaller REST API that should be exposed from server to SDK in order to implement API discussed above. 
+
+#### History API
+We support getting history with pagination, based on last returned an item index and page size
+```
+GET /history/{key}?index={skipIndex}&pageSize={size}
+```
+#### Raw ledger data API
+It is more or less same API as exposed to used
+```
+GET /ledger/tx/{txId}
+GET /ledger/block/{blockId}
+GET /ledger/height
+GET /ledger/blockByTx/{txId}
+```
+#### Proofs API
+I am not sure how to implement blocks proof request, that may contain 
+```
+GET /proof/block/ (????)
+GET /proof/tx/{txId}
+GET /proof/state/{height}/{db}/{key}
+```
+
+### Topics to discuss
+- Because of ALC restrictions, specific user can be allowed to see only some parts of transaction RSet and WSet
+  - Is it possible to arrange tx rset and wset entries in merkle tree like structure, to prove existing of specific RW entity without reviling all tx?  
+- Do we need raw tx access/proof API at all?
+- As proof, do we want a server to return only signed "yes/no" answer of whole proof(?) and leave to user to validate it?
+- How to implement GetBlocksProof() for multiple blocks with REST API?
+  
