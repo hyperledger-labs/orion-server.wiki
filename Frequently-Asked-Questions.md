@@ -17,10 +17,12 @@
     * With AND based write ACL, we can enable multisign transactions in the future to easily integrate various programming models such as Flows.
     * Especially when clients do not trust each other but the BDB server, ACL plays a significant role in enabling trust between them.
 
-6. How can a client prove to another client (who is also a user of the BDB) that a particular state is valid and active/inactive (i.e., a past state) as of a given time?
+6. Why proofs are needed when the client trusts the server completely?
 
-7. How can a client prove to an external auditor (who is not a user of the BDB) that a particular state is valid and active/inactive?
+7. How can a client prove to another client (who is also a user of the BDB) that a particular state is valid and active/inactive (i.e., a past state) as of a given time?
 
-8. How BDB ensures immutability?
+8. How can a client prove to an external auditor (who is not a user of the BDB) that a particular state is valid and active/inactive?
 
-9. How can a client prove to another client that a particular transaction was valid or invalid?
+9. How BDB ensures immutability?
+
+10. How can a client prove to another client that a particular transaction was valid or invalid?
