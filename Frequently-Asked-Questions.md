@@ -1,0 +1,26 @@
+1. Is the BDB server completely trusted by clients?
+    * Yes, the client trusts the server completely.
+
+2. If a BDB server is compromised, what kind of attacks can be detected?
+    * Provided that client submits a signed transaction, if an attacker at the server tampers the client's transaction before validation and commit to the block store, it can be detected as the client's signature verification would fail during the audit.
+    * Provided that client holds a transaction receipt, i.e., a block header, if an attacker at the server tampers any past state or transaction, it can be detected. The transaction Merkle tree, skipchain, and state Merkle tree would help in detecting the tampering.
+    * Provided that clients compare headers periodically and trust one another, if an attacker at the server provides different block headers to each client, it can be detected.
+
+3. If a BDB server is compromised, what kind of attacks cannot be detected?
+    * If an attacker tampers the validation logic (ACL, rules, etc...), it may not be easy to detect as there is no replication of validation logic on nodes owned by individual client + no BFT consensus.
+    * If clients do not trust each other and an attacker at the server provides a different block header to each client, it cannot be detected.
+
+4. How data privacy is achieved in a BDB server?
+    * Provided that the server is trusted, read and write ACL helps in achieving strict data privacy.
+
+5. What are all the uses of ACL other than enabling data privacy?
+    * With AND based write ACL, we can enable multisign transactions in the future to easily integrate various programming models such as Flows.
+    * Especially when clients do not trust each other but the BDB server, ACL plays a significant role in enabling trust between them.
+
+6. How can a client prove to another client (who is also a user of the BDB) that a particular state is valid and active/inactive (i.e., a past state) as of a given time?
+
+7. How can a client prove to an external auditor (who is not a user of the BDB) that a particular state is valid and active/inactive?
+
+8. How BDB ensures immutability?
+
+9. How can a client prove to another client that a particular transaction was valid or invalid?
