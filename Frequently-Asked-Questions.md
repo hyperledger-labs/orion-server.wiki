@@ -20,6 +20,13 @@
 6. Why proofs are needed when the client trusts the server completely?
 
 7. How can a client prove to another client (who is also a user of the BDB) that a particular state is valid and active/inactive (i.e., a past state) as of a given time?
+   * Client A (proover) keep receipt (BlockHeader) of block there specific change/transaction occurred, which he provide to Client B as proof. We call it blockX
+   * Client B (verifyer) asks server for genesis block and last block in ledger.
+   * Client B asks server to provide path in Merkle Skip List from last block to blockX and from blockX to genesis block and check validity of provided paths, including comparing receipt with blockX returned by server. 
+   * Each BlockHeader contains root of Merkle-Patricia database content tree relevant to this block time. 
+   * Client B asks server to provide Merkle-Patricia tree path from state in question to root stored in receipt.
+   * After path validation Client B knows that state in question was valid at time of blockX finalization. 
+   * Same way proof of tx existence in blockX can be provided.
 
 8. How can a client prove to an external auditor (who is not a user of the BDB) that a particular state is valid and active/inactive?
 
