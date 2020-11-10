@@ -36,3 +36,5 @@
 9. How BDB ensures immutability?
 
 10. How can a client prove to another client that a particular transaction was valid or invalid?
+    * Say we have two clients, client A and client B, whereas client A want to prove that tx1 is valid/invalid transaction. Client A, could leverage schema described at 7, to generate proof of tx1 inclusion into chain. Next, client B can play a role of verifier in scheme 7 and check for proof correctness. That's client A has to provide path from genesis down to the tail of the ledge thru the block which includes tx1 inside.
+    
