@@ -29,6 +29,9 @@
    * Same way proof of tx existence in blockX can be provided.
 
 8. How can a client prove to an external auditor (who is not a user of the BDB) that a particular state is valid and active/inactive?
+   * Using same schema as in 7, but Client A plays both proover and verifyer (proxy for auditor) parts.
+   * Given all server responses, including receipt, contains verifiable server signature, Client that acts as proxy can't forge ledger locally.
+   * Although, client can hide recent changes in ledger, but once he exposed any receipt and ledger height X, there is no way to hide any information happen before time X.
 
 9. How BDB ensures immutability?
 
