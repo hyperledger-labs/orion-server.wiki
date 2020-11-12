@@ -54,17 +54,30 @@ Block header contains all data required to prove existence of transaction or/and
   - DB state merkle-patricia tree root - ethereum style
 
 ```protobuf
-// BlockHeader holds the block metadata and the chain information
-message BlockHeader {
+// BlockHeaderBase holds the block metadata and the chain information
+// that computed before transaction validation
+message BlockHeaderBase {
   uint64 number = 1;
-  // Hash of previous block and rest of skip list hashes - staring from previous block
-  repeated bytes previous_block_header_hash = 2;
-  bytes transactions_hash = 3;
-  google.protobuf.Timestamp blocktime = 4;
-  // Transactions merkle tree root
-  bytes merkle_tree_root = 5;
-  // Whole db state merkle-patricia trie root
-  bytes db_state_root = 6;
+  // Hash of (number - 1) BlockHeaderBase
+  bytes previous_base_header_hash = 2;
+  // Root of Merkle tree that contains all transactions, without validation data
+  bytes tx_merkel_tree_root_hash = 3;
+  // Hash of BlockHeader of last block already committed to ledger
+  bytes last_committed_block_hash = 4;
+  // Number of last block already committed to ledger
+  uint64 last_committed_block_num = 5;
+}
+
+// BlockHeader holds, in addition to base header, extra block metadata and the chain information
+// that computed after transactions validation
+message BlockHeader {
+  BlockHeaderBase base_header = 1;
+  // Skip chain hashed, based of BlockHeader hashed of blocks connected in blocks skip list
+  repeated bytes skipchain_hashes = 2;
+  // Root hash of system wide state merkle-particia tree
+  bytes state_merkel_tree_root_hash = 3;
+  // Validation info for transactions in block.
+  repeated ValidationInfo validation_info = 4;
 }
 ```
 

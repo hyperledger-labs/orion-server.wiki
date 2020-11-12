@@ -1,4 +1,4 @@
-### Transaction proofs algorithm based on skiplist like chain
+### Transaction and DB state proofs algorithm based on skiplist like chain
 
 To prove that transaction with `TxId` is part of the ledger, first, we need to prove
 that transaction is part of block Merkle tree and second, we need to prove that block
@@ -11,8 +11,12 @@ The first part is easy and described many times in blockchain-related literature
   - This path starts with transaction hash, transaction sibling in tree hash, hash of sibling level above and so on, until root
   - For example, `Tx3` proof composed of 4 hashes `15..`, `78..`, `A2..`, `F5..`
     - `B3..` is root of the tree and thus not part of proof
-
+    
+    
 ![Block Merkle tree](BlockMerkleTree.png)    
+
+Worth to mention that not only transactions Merkle tree stored in ledger, but world state trie root as well, as it described in [Provenance](Provenance) document.
+Proof for specific state existence at block time done by providing path in Merkle-Particia trie from specific `key->valie` pair hash to root of trie stored in block header.
 
 The second part is tricky one. The naive implementation is to return all blocks hashes from the genesis block to block we want to validate,
 given users already keep the genesis block locally. The size of proof is O(N), not acceptable for big ledgers.
@@ -42,7 +46,7 @@ Validation algorithm just finds the shortest path from last block in ledger to b
  
 ##### Proof generation and validation algorithm
 Proof generation:  
-- Zero step – user request header of block he wants to validate
+- Zero step – user provided with receipt (block header) from another user who claim that some block is part of ledger
 - First step – user requests header of last block in ledger, without discovering what block he wants to validate
   - User can store genesis block apriori or request it as well
 - Second step – user requests the shortest path in skip list from block he validates to genesis block
@@ -72,7 +76,6 @@ message TxProof {
 }
 
 message BlockProof {
-  uint64 block_number = 1;
   repeated BlockHeader path = 2;
 }
 ```
@@ -114,8 +117,6 @@ func validateTransactionProofInBlock(proof *types.TxProof, txBytes []byte) (bool
 At last step, we validate hash path last block to block in question and from it to genesis in skip list:
 
 ```go
-validateBlocksProofInLedger(blocksProof.GetPath())
-
 func validateBlocksProofInLedger(path []*types.BlockHeader) (bool, error) {
 	for i := 0; i < len(path) - 1; i++ {
 		blockHash, err := calculateBlockHashFromHeader(path[i])
