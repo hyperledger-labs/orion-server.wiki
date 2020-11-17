@@ -18,15 +18,17 @@
     * Especially when clients do not trust each other but the BDB server, ACL plays a significant role in enabling trust between them.
 
 6. Why proofs are needed when the client trusts the server completely?
+   * Cryptographically verifiable proofs can be used later, even after the server seizes to exist, but his CA still exists.
+   * In case that server become malicious, different clients can compare proofs returned by the server to discover such behaviour.  
 
 7. How can a client prove to another client (who is also a user of the BDB) that a particular state is valid and active/inactive (i.e., a past state) as of a given time?
 
    * Each proof is based on receipt client keeps after submitting transaction and includes 2 stages - proof that block in question is part of ledger and proof block in question contains required transaction/state. 
    * Step zero - store receipt and provide it upon request
-      * Client A (proover) keeps receipt (BlockHeader) of block there specific change/transaction occurred, which he provides to Client B as proof. We call it blockX header.
-   * Step one - prove that receipt is part of ledger
-      * Client B (verifyer) asks server for genesis block and last block in ledger.
-      * Client B asks server to provide path in Merkle Skip List from last block to blockX and from blockX to genesis block and check validity of provided paths, including comparing receipt with blockX returned by server. 
+      * Client A (prover) keeps receipt pair (`BlockHeader`, tx sequence number) for the block contains specific state change/transaction , which he provides to Client B as proof. Tx sequence number used to check transaction validity inside `BlockHeader` `ValidationInfo` data. We call (blockHeader,txNum) pair as `Receipt`. Please note `Receipt` contains server id and its signature.
+   * Step one - prove that receipt block is part of ledger
+      * Client B (verifier) asks server for genesis block and last (`ledger.height`) block in the ledger.
+      * Client B asks server to provide a path in Merkle Skip List from `ledger.height` block to `receipt.block.num` block and from `receipt.block.num` to `1` and check validity of provided paths, including comparing `genesis`, last block and `receipt.block` with blocks returned by the server inside paths. 
    * Step three - state and tx proof   
       * Each BlockHeader contains root of Merkle-Patricia database content tree relevant to this block time - `state_merkel_tree_root_hash` and root of all block transactions merkle tree - `tx_merkel_tree_root_hash`. 
       * Client B asks server to provide Merkle-Patricia tree path from state in question to root stored in receipt.
@@ -34,9 +36,7 @@
       * Same way proof of tx existence in blockX can be provided.
  
 ![Proof diagram](State-and-Tx-proof.png)  
-   * `BlockHeader` composed of data created before block dissemination/consensus and data from transaction validation stage.
-   * To make really strong ledger consistency proof validation, one extra step to step two cans be added
-      *  In addition to skip list path validation of blockX existence, existence of block that points to blockX using `last_committed_block_hash` and path between them using `previous_base_header_hash` validated as well.      
+   * We use in receipt "full" `BlockHeader` composed of data created before block dissemination/consensus and data from transaction validation stage, including Merkle Skip List hashes.
 ```protobuf
 message BlockHeaderBase {
   uint64 number = 1;
@@ -60,6 +60,7 @@ message BlockHeader {
   repeated ValidationInfo validation_info = 4;
 }
 ```
+   * Note - To make really strong ledger consistency proof validation, one extra step to step two cans be added: in addition to skip list path validation of blockX existence, existence of block that points to `receipt.block` using `last_committed_block_hash` and path between them using `previous_base_header_hash` validated as well.      
 
 8. How can a client prove to an external auditor (who is not a user of the BDB) that a particular state is valid and active/inactive?
    * Using same schema as in 7, but Client A plays both prover and verifier (proxy for an auditor) parts.
