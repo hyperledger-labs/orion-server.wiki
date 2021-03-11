@@ -30,3 +30,32 @@ Following figure shows most possible of inter-trie connections, and it contains 
 
 ![Sample Trie](MPT-Sample-Trie.png)
 
+### Trie update algorithm
+
+* If node with updated key exist, just update Value and all Hash pointers up to root.
+* If such a node doesn't exist, traverse trie for all key matching nodes. 
+  * If last matching node is Value node:
+    * Convert it to an ExtensionNode followed by BranchNode and add new ValueNode with the remaining path without first character
+  * If last matching node is Branch node, find next node - pointed by node.Children[nibble]:
+    * When next node is an NIL, replace it with a new ValueNode with the remaining path.
+    * When next node is a ValueNode, add ExtensionNode with matching path, followed by BranchNode, and make new BranchNode point to original ValueNode with rest of its path and new ValueNode.
+    * When next node is an ExtensionNode, add another ExtensionNode with common path and create a new BranchNode points to the original ExtensionNode and new ValueNode.
+  * Update all Hashes up to root
+
+### Trie update example
+THis example illustrates how one update can affect multiple nodes in trie, not mention hashes in whole branch 
+
+We start from trie that contains only 3 Value nodes, with three values
+* A123 -> B
+* DA1F -> D
+* 50FF1A -> G
+
+![Original Trie](MPT-Update-1.png)
+
+
+After the insert of (DA1FE111 -> F) we see 3 new nodes - one Extension node, one Branch node 
+that replaced Value node holding value (D), and one Value node that holds new value (F) 
+
+![Updated Trie](MPT-Update-2.png)
+
+
